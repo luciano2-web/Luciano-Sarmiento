@@ -143,7 +143,7 @@ class DeviceLink:
                     return
                 if loop.time() >= deadline:
                     raise TimeoutError('La placa no confirmó el protocolo')
-            self.on_status('Conectado a la placa de Félix')
+            self.on_status('Conectado a Félix')
             while client.is_connected and not self.stop_event.is_set():
                 try:
                     message = pending.pop(0) if pending else await asyncio.wait_for(inbox.get(), 0.2)
