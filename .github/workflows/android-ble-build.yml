@@ -1,0 +1,51 @@
+name: Android BLE debug APK
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/android-ble-build.yml"
+      - "src/mobile/buildozer.spec"
+      - "src/mobile/recipes/bleak/**"
+      - "src/mobile/ble_client.py"
+      - "src/mobile/ble_panel.py"
+      - "src/core/device_protocol.py"
+      - "src/core/touch.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Android BLE debug APK
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.buildozer
+            src/mobile/.buildozer
+          key: ${{ runner.os }}-android-${{ hashFiles('src/mobile/buildozer.spec', 'src/mobile/recipes/bleak/**') }}
+          restore-keys: |
+            ${{ runner.os }}-android-
+      - name: Install build tools
+        run: python -m pip install "buildozer==1.6.0" "Cython==0.29.36"
+      - name: Build debug APK
+        working-directory: src/mobile
+        run: buildozer android debug
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: felix-android-ble-debug
+          path: src/mobile/bin/*.apk
+          if-no-files-found: error
+          retention-days: 14
