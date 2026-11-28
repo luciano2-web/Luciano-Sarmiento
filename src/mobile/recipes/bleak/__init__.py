@@ -10,9 +10,10 @@ from pythonforandroid.toolchain import info, shprint
 
 
 class BleakRecipe(PythonRecipe):
-    # p4a's GitRecipe fetches and checks out this exact tag.
-    version = "v3.0.1"
-    fix_setup_py_version = "3.0.1"
+    # Keep None as required by the upstream p4a recipe. CI/local builds set
+    # P4A_bleak_DIR to the checked-out v3.0.1 source tree.
+    version = None
+    fix_setup_py_version = "bleak v3.0.1"
     url = "git+https://github.com/hbldh/bleak.git"
     depends = ["pyjnius"]
     call_hostpython_via_targetpython = False
