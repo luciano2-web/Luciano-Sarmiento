@@ -52,14 +52,14 @@ Esta tabla distingue el código que ya existe de las funciones que todavía no e
 
 | Área | Estado | Qué se puede afirmar hoy |
 |---|---|---|
-| App móvil Kivy | <strong>Implementado parcialmente</strong> | Hay estructura y módulos de aplicación; falta demostrar el flujo completo con el robot. |
+| App móvil Kivy | <strong>Implementado parcialmente</strong> | Chat visual, ajustes de modelo/API y cliente BLE están en desarrollo; la prueba de instalación en tablet sigue pendiente. |
 | Firmware de pantalla/audio/comunicación | <strong>Implementado parcialmente</strong> | Hay módulos separados; falta integrarlos y probarlos juntos en una placa concreta. |
 | Simulador web | <strong>Disponible</strong> | Permite explorar una representación de Félix; no equivale a hardware real. |
 | Sensor táctil | <strong>Prototipo de software</strong> | Hay módulo táctil, punto de entrada del firmware y comunicación BLE; falta validar el conjunto físicamente. |
 | Servos y movimiento | <strong>Planeado</strong> | Los modelos, alimentación, conexiones y control todavía deben definirse. |
 | Cámara y visión | <strong>Planeado</strong> | Primero se debe seleccionar una placa y cámara compatibles; no hay captura integrada. |
-| Comunicación móvil ↔ ESP32 sin nube | <strong>Implementado parcialmente</strong> | Hay protocolo JSONL y cliente/servidor BLE con pruebas simuladas; APK, reconexión y validación física pendientes. |
-| Proveedores en la app | <strong>Planeado</strong> | El directorio y sus filtros todavía deben construirse. |
+| Comunicación móvil ↔ ESP32 sin nube | <strong>Implementado parcialmente</strong> | La app detecta ESP32 por BLE y valida el servicio NUS y el saludo del protocolo; falta validarlo con la placa real. |
+| API de chat en la app | <strong>Implementado parcialmente</strong> | Configura un endpoint Chat Completions; la clave se mantiene en memoria. Compatibilidad de cada proveedor pendiente de probar. |
 | Prototipo físico | <strong>Planeado para 2027</strong> | La construcción espera a disponer de materiales y revisar el diseño. |
 
 **Regla de publicación:** cada PR debe indicar si lo mostrado es código, simulación o una prueba realizada en hardware real. No se anunciará una función como terminada hasta que sus criterios de aceptación se hayan comprobado.
@@ -141,7 +141,7 @@ flowchart TD
 
 - **Explorar sin instalar:** abre el [simulador web de Félix](https://felix-gatogpt-simulador.lucian15.chatgpt.site).
 - **Probar el código:** sigue la [guía de instalación paso a paso](docs/mobile/setup.md), con entorno virtual para Windows, macOS y Linux.
-- **Android/iOS:** la instalación completa y la compilación APK todavía no están validadas; consulta las limitaciones en la guía.
+- **Android:** existe una APK de depuración compilada por GitHub Actions. Instálala desde el artefacto del workflow y sigue la [guía móvil](docs/mobile/setup.md); la validación con tablet y ESP32 físico sigue pendiente. **iOS:** no hay instalación validada.
 
 Desde la raíz del proyecto, la entrada de la app modular es:
 
@@ -149,7 +149,7 @@ Desde la raíz del proyecto, la entrada de la app modular es:
 python -m src.mobile.main
 ```
 
-La guía empieza con una prueba de consola sin modelos y explica por separado la interfaz Kivy, la IA local y BLE. El aviso de IA no disponible distingue un fallo técnico de una respuesta generada.
+La guía explica la interfaz, el cliente API, los modelos externos mediante MNN Chat y la conexión BLE. Sin un motor configurado, Félix informa que falta conectar la IA en vez de fingir una respuesta generada.
 
 ¿Primera contribución? Mira los issues etiquetados `good first issue`.
 
