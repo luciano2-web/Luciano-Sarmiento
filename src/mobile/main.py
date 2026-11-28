@@ -69,7 +69,11 @@ try:
     from kivy.uix.textinput import TextInput
     from kivy.uix.button import Button
     from kivy.uix.label import Label
-    from kivy.uix.image import Image as KivyImage
+    from kivy.uix.popup import Popup
+    from kivy.storage.jsonstore import JsonStore
+    from kivy.metrics import dp
+    from kivy.graphics import Color, RoundedRectangle
+    from kivy.uix.widget import Widget
     from kivy.core.window import Window
     KIVY_AVAILABLE = True
 except ImportError:
@@ -213,7 +217,7 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
     def _provider_label(self):
         if self.use_api:
             return "API lista"
-        return "IA local"
+        return "Sin IA"
 
     def _refresh_provider_label(self):
         if hasattr(self, "provider_chip"):
@@ -384,6 +388,14 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
                                 self.api_model, self.api_key)
             self._start_work(message, operation)
         else:
+            from kivy.utils import platform
+            if platform == "android":
+                self.add_chat_bubble(
+                    "Esta APK todavía no incluye un modelo local ejecutable. En ⚙︎ descarga/activa "
+                    "Qwen3‑1.7B‑MNN en MNN Chat y conecta su API local, o configura un proveedor compatible.",
+                    "error"
+                )
+                return
             history = list(self.chat_history)
             self._start_work(message, partial(self.chat_engine.chat, message, history))
 
