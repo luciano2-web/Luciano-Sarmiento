@@ -65,7 +65,7 @@ except ImportError:
     FELIX_SYSTEM_PROMPT_MOBILE = (
         "Eres Félix, un gato digital inteligente en un dispositivo móvil. "
         "Solo para Luciano, amistoso, curioso y muy eficiente. "
-        "Responde de forma corta y clara (máximo 100 palabras), usa frases "
+        "Responde con claridad y normalmente hasta 220 palabras, usa frases "
         "felinas con moderación y nunca digas que eres un modelo de lenguaje."
     )
     FELIX_PERSONALITY_RULES = {}
@@ -226,7 +226,7 @@ class ChatEngine:
             with ctx:  # No calcular gradientes en móvil
                 outputs = self.model.generate(
                     **inputs,
-                    max_new_tokens=150,  # Respuestas cortas para móvil
+                    max_new_tokens=320,  # Permite conservar la personalidad y explicar tareas en móvil
                     temperature=0.6,
                     top_p=0.8,
                     top_k=15,
