@@ -39,8 +39,12 @@ jobs:
             ${{ runner.os }}-android-
       - name: Install build tools
         run: python -m pip install "buildozer==1.6.0" "Cython==0.29.36"
+      - name: Fetch the pinned Bleak source
+        run: git clone --depth 1 --branch v3.0.1 https://github.com/hbldh/bleak.git "$RUNNER_TEMP/bleak-v3.0.1"
       - name: Build debug APK
         working-directory: src/mobile
+        env:
+          P4A_bleak_DIR: ${{ runner.temp }}/bleak-v3.0.1
         run: buildozer android debug
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
