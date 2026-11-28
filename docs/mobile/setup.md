@@ -119,7 +119,7 @@ quit
 Resultados esperados:
 
 - `@help` muestra los comandos.
-- `Hola Félix` usa una respuesta preprogramada al no disponer del motor de IA. El mensaje de error al cargar el modelo es esperable en esta prueba: **no es una conversación generada por un modelo**.
+- `Hola Félix` muestra «IA no disponible» e identifica las dependencias ausentes. El mensaje de error al cargar el modelo es esperable en esta prueba: **no es una conversación generada por un modelo**.
 - `clear` borra el historial guardado de esta interfaz.
 - `quit` termina la consola.
 
@@ -167,7 +167,7 @@ La fuente de configuración efectiva es [src/core/constants.py](../../src/core/c
 - El motor de chat intenta cuantización INT8 con BitsAndBytes; que exista un valor `DEVICE = "cpu"` no garantiza que esa ruta sea compatible con el equipo.
 - `felix_mobile_config.yaml` existe, pero la entrada modular y estos motores no lo cargan. Editarlo no cambia por sí solo su comportamiento.
 
-Si la carga falla, el chat devuelve respuestas preprogramadas. El motor de imágenes puede intentar crear una imagen de sustitución. Ninguno de esos resultados demuestra que la inferencia esté funcionando.
+Si la carga o la generación fallan, el chat muestra un aviso técnico con la causa conocida. El motor de imágenes puede intentar crear una imagen de sustitución. Ninguno de esos resultados demuestra que la inferencia esté funcionando.
 
 ## Archivos que guarda la app
 
@@ -193,6 +193,8 @@ Abre el [simulador web de Félix](https://felix-gatogpt-simulador.lucian15.chatg
 Para probar la conversación, pregunta «Félix, ¿qué pasa si toco dos veces tu sensor?» y compara su respuesta con lo que ves en la OLED virtual.
 
 **Termux:** no hay una instalación completa validada del conjunto Kivy/Torch/BitsAndBytes del proyecto. No se ofrece `pip install -r ...` como una receta garantizada para Android.
+
+**Pendiente conocido de Android BLE:** el empaquetado de las clases Java del backend sigue abierto en el issue #80; añadir Bleak a requirements no demuestra que la APK pueda escanear.
 
 **APK con Buildozer:** existe [buildozer.spec](../../src/mobile/buildozer.spec), pero la compilación y la ejecución en dispositivo están pendientes de validación. Para colaboradores que ya tengan un entorno Buildozer configurado, el punto de entrada es:
 
@@ -234,3 +236,4 @@ Para reportar un fallo, incluye sistema operativo, `python --version`, comando e
 Los comandos y rutas se contrastaron con el código y los workflows del repositorio. Esta revisión documental no certifica una instalación nueva en Windows, macOS, Linux, Android o iOS, ni una compilación APK o prueba física.
 
 [Volver al README](../../README.md)
+
