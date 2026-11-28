@@ -8,6 +8,10 @@ package.domain = org.luciano
 
 source.dir = ../..
 source.include_exts = py,png,jpg,kv,atlas,yaml
+# La raíz del repositorio también contiene scripts de Colab con sintaxis IPython.
+# Excluirlos y no empaquetar firmware, demos, scripts ni pruebas en la APK móvil.
+source.exclude_dirs = tests,scripts,src/scripts,src/firmware
+source.exclude_patterns = gatogpt_felix_luciano_colab.py,gatogpt_felix_colab.py,gatogpt_felix_mobile.py
 
 version = 1.0.0
 
