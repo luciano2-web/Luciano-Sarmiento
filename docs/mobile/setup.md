@@ -196,14 +196,17 @@ Para probar la conversación, pregunta «Félix, ¿qué pasa si toco dos veces t
 
 **Pendiente conocido de Android BLE:** el empaquetado de las clases Java del backend sigue abierto en el issue #80; añadir Bleak a requirements no demuestra que la APK pueda escanear.
 
-**APK con Buildozer:** existe [buildozer.spec](../../src/mobile/buildozer.spec), pero la compilación y la ejecución en dispositivo están pendientes de validación. Para colaboradores que ya tengan un entorno Buildozer configurado, el punto de entrada es:
+**APK Android de depuración:** [buildozer.spec](../../src/mobile/buildozer.spec) y el workflow [Android BLE debug build](../../.github/workflows/android-ble-build.yml) usan una receta local de Bleak para incluir sus clases Java. El workflow fija Bleak v3.0.1, compila el APK en GitHub Actions y publica el artefacto por 14 días.
+
+Este perfil solo incluye la interfaz y BLE. No incluye los modelos de IA ni generación de imágenes, porque esas dependencias todavía no tienen una ruta Android validada en este proyecto. La compilación automática no sustituye instalar la APK ni probarla con una placa ESP32 real.
+
+Para compilar localmente en Linux, clona Bleak v3.0.1 fuera de la carpeta del proyecto y usa la misma fuente en `P4A_bleak_DIR`:
 
 ```bash
+git clone --depth 1 --branch v3.0.1 https://github.com/hbldh/bleak.git "$HOME/bleak-v3.0.1"
 cd src/mobile
-buildozer android debug
+P4A_bleak_DIR="$HOME/bleak-v3.0.1" buildozer android debug
 ```
-
-Si la compilación termina correctamente, revisa la salida de Buildozer y el directorio `bin/`. Las dependencias de IA pueden requerir recetas o un backend móvil distinto. No se promete un APK funcional, un plazo de compilación ni soporte en cualquier teléfono.
 
 **iOS:** no hay un procedimiento de instalación validado en este repositorio. Pythonista y a-Shell no se presentan como sustitutos de una compilación de la app.
 
