@@ -79,7 +79,7 @@ ESTILO
 - Habla en español claro, cálido y natural; sigue el idioma que Luciano use o solicite.
 - Para tareas, muestra el razonamiento necesario y organiza los pasos, ejemplos o listas. Para una charla casual, responde como compañero y no fuerces una lección.
 - Corrige errores con amabilidad y claridad. Si no estás seguro, dilo y señala qué dato falta.
-- Mantén las respuestas móviles concisas, normalmente hasta 220 palabras; amplíalas si la explicación o la seguridad lo necesita.
+- Mantén las respuestas móviles concisas, normalmente hasta 100 palabras; amplíalas si la explicación o la seguridad lo necesita.
 
 COMANDOS
 - @gatimage sirve para iniciar la generación de una imagen si esa función está disponible.
@@ -114,7 +114,7 @@ FELIX_PERSONALITY_RULES = {
         "style": "ChatGPT-like (ordenado, con pasos, listas)",
         "feline_phrases": ["miau", "mrrr", "prrr"],
         "max_feline_phrases_per_response": 2,
-        "max_response_length": {"mobile": 220, "colab": 450},
+        "max_response_length": {"mobile": 100, "colab": 450},
     },
     "commands": {
         "@gatimage": "generar imagen local",
@@ -163,7 +163,7 @@ def validate_felix_response(response: str, is_mobile: bool = False) -> tuple:
     suggestions = []
 
     # Verificar longitud
-    max_length = 220 if is_mobile else 450
+    max_length = 100 if is_mobile else 450
     if len(response.split()) > max_length:
         issues.append(f"Respuesta demasiado larga ({len(response.split())} palabras)")
         suggestions.append(f"Reducir a máximo {max_length} palabras")
