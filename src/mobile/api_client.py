@@ -7,7 +7,7 @@ import json
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
-from src.core.personality import FELIX_SYSTEM_PROMPT
+from src.core.personality import FELIX_SYSTEM_PROMPT_MOBILE
 
 
 def _chat_completions_url(base_url):
@@ -33,7 +33,7 @@ def chat_with_api(message, history, base_url, model, api_key=""):
     if not model:
         raise ValueError("Escribe el identificador del modelo de la API.")
 
-    messages = [{"role": "system", "content": FELIX_SYSTEM_PROMPT}]
+    messages = [{"role": "system", "content": FELIX_SYSTEM_PROMPT_MOBILE}]
     for user_text, assistant_text in (history or [])[-4:]:
         if user_text:
             messages.append({"role": "user", "content": user_text})
