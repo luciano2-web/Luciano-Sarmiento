@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-11-28T21:42:54Z",
+  "updated_at": "2026-11-29T00:32:31Z",
   "rules": {
     "auto_levels": {
       "1": {
@@ -50,15 +50,15 @@
       "emoji": "🐱",
       "role": "owner",
       "level": 0,
-      "prs_merged": 12,
+      "prs_merged": 13,
       "issues_closed": 0,
       "reviews": 0,
-      "last_contribution": "2026-11-28",
+      "last_contribution": "2026-11-29",
       "joined": "2026-11-08",
       "manual": true,
       "note": "Kitten — Owner del proyecto. Nivel simbólico, no se alcanza por contribuciones.",
       "rank": "Kitten",
-      "last_issue_number": 90,
+      "last_issue_number": 91,
       "history": [
         {
           "date": "2026-11-20",
@@ -167,6 +167,15 @@
           "message": "@luciano2-web: 🐱 Kitten (nivel 0). Contribución registrada: pr:90.",
           "issue_number": 90,
           "id": "luciano2-web-12"
+        },
+        {
+          "date": "2026-11-29",
+          "from": 0,
+          "to": 0,
+          "reason": "Contribución registrada: pr:91.",
+          "message": "@luciano2-web: 🐱 Kitten (nivel 0). Contribución registrada: pr:91.",
+          "issue_number": 91,
+          "id": "luciano2-web-13"
         }
       ]
     }
@@ -189,6 +198,7 @@
     "pr:87",
     "pr:88",
     "pr:89",
-    "pr:90"
+    "pr:90",
+    "pr:91"
   ]
 }
