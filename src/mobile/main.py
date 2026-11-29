@@ -69,7 +69,11 @@ try:
     from kivy.uix.textinput import TextInput
     from kivy.uix.button import Button
     from kivy.uix.label import Label
-    from kivy.uix.image import Image as KivyImage
+    from kivy.uix.popup import Popup
+    from kivy.storage.jsonstore import JsonStore
+    from kivy.metrics import dp
+    from kivy.graphics import Color, RoundedRectangle
+    from kivy.uix.widget import Widget
     from kivy.core.window import Window
     KIVY_AVAILABLE = True
 except ImportError:
@@ -79,21 +83,18 @@ except ImportError:
 
 # Paleta de colores de Félix
 COLORS = {
-    "primary": (0.06, 0.14, 0.49, 1),      # #1A237E (Azul oscuro)
-    "secondary": (0.65, 0.85, 1.0, 1),      # #A7D8FF (Azul claro)
-    "accent": (0.22, 1.0, 0.71, 1),        # #39FFB6 (Verde claro)
-    "background": (0.95, 0.95, 0.98, 1),    # Fondo claro
-    "text": (0.1, 0.1, 0.1, 1),            # Texto oscuro
-    "user": (0.2, 0.8, 0.2, 1),            # Verde para usuario
-    "felix": (0.2, 0.6, 1.0, 1),           # Azul para Félix
-    "error": (1.0, 0.2, 0.2, 1),           # Rojo para errores
-    "button": (0.2, 0.6, 1.0, 1),           # Azul para botones
-    "button_pressed": (0.1, 0.5, 0.9, 1),   # Azul más oscuro al presionar
+    "background": (0.055, 0.063, 0.082, 1),
+    "panel": (0.095, 0.11, 0.145, 1),
+    "bubble": (0.105, 0.12, 0.16, 1),
+    "user": (0.16, 0.23, 0.34, 1),
+    "accent": (0.35, 0.62, 1.0, 1),
+    "text": (0.93, 0.95, 0.98, 1),
+    "muted": (0.63, 0.68, 0.77, 1),
+    "error": (1.0, 0.45, 0.42, 1),
 }
 
-
 class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
-    """Aplicación Kivy para GatoGPT Félix en móvil."""
+    """Interfaz móvil de Félix con chat, BLE y ajustes de IA."""
 
     def __init__(self, **kwargs):
         if not KIVY_AVAILABLE:
@@ -105,135 +106,273 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
         self._generation = 0
         self._stopped = False
         self._busy = False
+        self.api_base_url = "https://api.openai.com/v1"
+        self.api_model = ""
+        self.api_key = ""
+        self.use_api = False
+        self.settings_store = JsonStore(str(Path(self.user_data_dir) / "felix_settings.json"))
+        if self.settings_store.exists("ai"):
+            saved = self.settings_store.get("ai")
+            self.api_base_url = saved.get("base_url", self.api_base_url)
+            self.api_model = saved.get("model", "")
+            self.use_api = bool(saved.get("use_api", False))
 
     def build(self):
-        """Construye interfaz móvil."""
-        if KIVY_AVAILABLE:
-            Window.size = (400, 700)  # Tamaño típico móvil
-            Window.clearcolor = COLORS["background"]
-        
-        root = BoxLayout(orientation='vertical', padding=10, spacing=5)
-        
-        # Título
-        title = Label(
-            text="🐱 GatoGPT Félix Mobile",
-            size_hint_y=0.1,
-            font_size='18sp',
-            bold=True,
-            color=COLORS["primary"]
+        """Construye una conversación oscura, legible y adaptada a móvil."""
+        Window.clearcolor = COLORS["background"]
+        root = BoxLayout(orientation="vertical", padding=(dp(12), dp(8)), spacing=dp(7))
+        with root.canvas.before:
+            Color(*COLORS["background"])
+            root._bg = RoundedRectangle(pos=root.pos, size=root.size, radius=[dp(18)])
+        root.bind(pos=lambda w, p: setattr(w._bg, "pos", p),
+                  size=lambda w, s: setattr(w._bg, "size", s))
+
+        header = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(62),
+                           spacing=dp(10), padding=(dp(2), dp(3)))
+        avatar = Label(text="😸", size_hint_x=None, width=dp(48), font_size="30sp",
+                       color=COLORS["text"])
+        titles = BoxLayout(orientation="vertical", spacing=0)
+        title = Label(text="[b]Félix[/b]", markup=True, font_size="20sp",
+                      color=COLORS["text"], halign="left", valign="bottom")
+        title.bind(size=lambda label, size: setattr(label, "text_size", size))
+        subtitle = Label(text="Tu compañero felino de estudio", font_size="12sp",
+                         color=COLORS["muted"], halign="left", valign="top")
+        subtitle.bind(size=lambda label, size: setattr(label, "text_size", size))
+        titles.add_widget(title)
+        titles.add_widget(subtitle)
+        self.provider_chip = Button(
+            text=self._provider_label(), size_hint_x=None, width=dp(76),
+            background_normal="", background_color=COLORS["panel"],
+            color=COLORS["text"], font_size="11sp"
         )
-        root.add_widget(title)
+        self.provider_chip.bind(on_release=self.open_ai_settings)
+        header.add_widget(avatar)
+        header.add_widget(titles)
+        header.add_widget(self.provider_chip)
+        root.add_widget(header)
+
         from src.mobile.ble_panel import install_ble_panel
         self.device_link = install_ble_panel(self, root)
-
-        self.touch_ids = count(1)
-        self.touch_face = Label(text="Félix · listo para una caricia", color=COLORS["primary"], size_hint_y=0.08)
+        self.touch_face = Label(text="Félix te espera 😸", size_hint_y=None, height=dp(24),
+                                color=COLORS["muted"], font_size="12sp")
         root.add_widget(self.touch_face)
-        gestures = BoxLayout(size_hint_y=0.08, spacing=5)
-        for caption, gesture in (("Acariciar", "pet"), ("Simular doble toque", "annoyed")):
-            button = Button(text=caption)
-            button.bind(on_release=lambda _, value=gesture: self.show_touch(value))
-            gestures.add_widget(button)
-        root.add_widget(gestures)
-        
-        # Área de chat (scroll)
-        self.chat_scroll = ScrollView(size_hint_y=0.7)
-        self.chat_box = GridLayout(cols=1, spacing=5, size_hint_y=None)
-        self.chat_box.bind(minimum_height=self.chat_box.setter('height'))
+
+        self.chat_scroll = ScrollView(do_scroll_x=False, bar_width=dp(3))
+        self.chat_box = GridLayout(cols=1, spacing=dp(10), size_hint_y=None,
+                                   padding=(dp(3), dp(8)))
+        self.chat_box.bind(minimum_height=self.chat_box.setter("height"))
         self.chat_scroll.add_widget(self.chat_box)
         root.add_widget(self.chat_scroll)
-        
-        # Input de texto
-        input_layout = BoxLayout(size_hint_y=0.15, spacing=5)
-        
+
+        suggestions = BoxLayout(size_hint_y=None, height=dp(34), spacing=dp(7))
+        for caption, question in (("¿Qué puedes hacer?", "Félix, ¿qué puedes hacer?"),
+                                  ("Ayúdame a estudiar", "Félix, ayúdame a estudiar")):
+            chip = Button(text=caption, background_normal="",
+                          background_color=COLORS["panel"], color=COLORS["text"],
+                          font_size="11sp")
+            chip.bind(on_release=lambda _btn, text=question: self.quick_ask(text))
+            suggestions.add_widget(chip)
+        root.add_widget(suggestions)
+
+        compose = BoxLayout(size_hint_y=None, height=dp(58), spacing=dp(8),
+                            padding=(dp(3), dp(2)))
         self.text_input = TextInput(
-            hint_text="Escribe a Félix...",
-            multiline=True,
-            size_hint_x=0.8,
-            background_color=COLORS["secondary"],
-            foreground_color=COLORS["text"],
-            font_size='14sp'
+            hint_text="Escribe a Félix…", multiline=False, size_hint_x=1,
+            background_normal="", background_active="", background_color=COLORS["panel"],
+            foreground_color=COLORS["text"], hint_text_color=COLORS["muted"],
+            cursor_color=COLORS["accent"], padding=(dp(14), dp(17)),
+            font_size="15sp"
         )
-        input_layout.add_widget(self.text_input)
-        
-        self.send_btn = Button(
-            text="Enviar\n🐱",
-            size_hint_x=0.2,
-            background_color=COLORS["button"],
-            background_normal='',
-            color=COLORS["background"],
-            font_size='14sp'
+        self.text_input.bind(on_text_validate=self.send_message)
+        self.send_btn = Button(text="➤", size_hint_x=None, width=dp(54),
+                               background_normal="", background_color=COLORS["accent"],
+                               color=(1, 1, 1, 1), font_size="22sp")
+        self.send_btn.bind(on_release=self.send_message)
+        compose.add_widget(self.text_input)
+        compose.add_widget(self.send_btn)
+        root.add_widget(compose)
+
+        footer = BoxLayout(size_hint_y=None, height=dp(34), spacing=dp(7))
+        for caption, callback in (("@help", self.on_help_cmd),
+                                  ("@gatimage", self.on_image_cmd),
+                                  ("Nuevo chat", self.clear_chat)):
+            button = Button(text=caption, background_normal="",
+                            background_color=COLORS["panel"], color=COLORS["muted"],
+                            font_size="11sp")
+            button.bind(on_release=callback)
+            footer.add_widget(button)
+        root.add_widget(footer)
+
+        self.add_chat_bubble(
+            "¡Hola, Luciano! Soy Félix 😸 Puedo acompañarte con tus tareas, ideas, idiomas y proyectos. "
+            "En ⚙︎ puedes conectar una API o el servidor local de MNN Chat.", "felix"
         )
-        self.send_btn.bind(on_press=self.send_message)
-        input_layout.add_widget(self.send_btn)
-        
-        root.add_widget(input_layout)
-        
-        # Botones de comando
-        cmd_layout = BoxLayout(size_hint_y=0.1, spacing=5)
-        
-        img_btn = Button(
-            text="@gatimage",
-            background_color=COLORS["accent"],
-            background_normal='',
-            color=COLORS["background"],
-            font_size='14sp'
-        )
-        img_btn.bind(on_press=self.on_image_cmd)
-        cmd_layout.add_widget(img_btn)
-        
-        help_btn = Button(
-            text="@help",
-            background_color=COLORS["secondary"],
-            background_normal='',
-            color=COLORS["primary"],
-            font_size='14sp'
-        )
-        help_btn.bind(on_press=self.on_help_cmd)
-        cmd_layout.add_widget(help_btn)
-        
-        clear_btn = Button(
-            text="Limpiar",
-            background_color=COLORS["button"],
-            background_normal='',
-            color=COLORS["background"],
-            font_size='14sp'
-        )
-        clear_btn.bind(on_press=self.clear_chat)
-        cmd_layout.add_widget(clear_btn)
-        
-        root.add_widget(cmd_layout)
-        
-        # Mensaje de bienvenida
-        self.add_chat_bubble(FELIX_WELCOME_MESSAGE, "felix")
         for message, response in self.chat_history:
             self.add_chat_bubble(message, "user")
             self.add_chat_bubble(response, "felix")
         if self.history_error:
             self.add_chat_bubble(self.history_error, "error")
-        
         return root
+
+    def _provider_label(self):
+        if self.use_api:
+            return "API lista"
+        return "Sin IA"
+
+    def _refresh_provider_label(self):
+        if hasattr(self, "provider_chip"):
+            self.provider_chip.text = self._provider_label()
+
+    def quick_ask(self, message):
+        self.text_input.text = message
+        self.send_message(None)
+
+    @staticmethod
+    def _open_external_url(url):
+        try:
+            from kivy.utils import platform
+            if platform == "android":
+                from jnius import autoclass
+                activity = autoclass("org.kivy.android.PythonActivity").mActivity
+                intent = autoclass("android.content.Intent")
+                uri = autoclass("android.net.Uri").parse(url)
+                activity.startActivity(intent(intent.ACTION_VIEW, uri))
+                return
+        except Exception:
+            pass
+        import webbrowser
+        webbrowser.open(url)
+
+    def open_ai_settings(self, *_):
+        content = BoxLayout(orientation="vertical", spacing=dp(10), padding=dp(14))
+        scroll = ScrollView(do_scroll_x=False)
+        form = BoxLayout(orientation="vertical", spacing=dp(8), size_hint_y=None)
+        form.bind(minimum_height=form.setter("height"))
+
+        title = Label(text="[b]Cerebro de Félix[/b]", markup=True, size_hint_y=None,
+                      height=dp(34), color=COLORS["text"], font_size="19sp",
+                      halign="left")
+        title.bind(size=lambda label, size: setattr(label, "text_size", size))
+        form.add_widget(title)
+        intro = Label(
+            text="Conecta una API Chat Completions. La clave se queda solo en memoria durante esta sesión.",
+            size_hint_y=None, height=dp(50), color=COLORS["muted"],
+            font_size="12sp", halign="left", valign="middle"
+        )
+        intro.bind(size=lambda label, size: setattr(label, "text_size", size))
+        form.add_widget(intro)
+
+        def field(label_text, value, hint, password=False):
+            caption = Label(text=label_text, size_hint_y=None, height=dp(23),
+                            color=COLORS["text"], font_size="13sp", halign="left")
+            caption.bind(size=lambda label, size: setattr(label, "text_size", size))
+            form.add_widget(caption)
+            entry = TextInput(text=value, hint_text=hint, multiline=False,
+                              password=password, size_hint_y=None, height=dp(46),
+                              background_normal="", background_active="",
+                              background_color=COLORS["panel"],
+                              foreground_color=COLORS["text"],
+                              hint_text_color=COLORS["muted"],
+                              cursor_color=COLORS["accent"],
+                              padding=(dp(12), dp(13)), font_size="13sp")
+            form.add_widget(entry)
+            return entry
+
+        base_input = field("Dirección base", self.api_base_url,
+                           "https://servidor.example/v1 o http://127.0.0.1:puerto/v1")
+        model_input = field("Modelo", self.api_model, "Identificador que exige el servidor")
+        key_input = field("Clave API (opcional para MNN local)", self.api_key,
+                          "Se borra al cerrar Félix", password=True)
+
+        form.add_widget(Label(text="[b]Modelos según la documentación[/b]", markup=True,
+                              size_hint_y=None, height=dp(30), color=COLORS["text"],
+                              halign="left"))
+        model_note = Label(
+            text="Qwen3‑1.7B‑MNN se usa con MNN Chat en Android. Descarga el modelo allí; "
+                 "Félix se conecta a su servidor local. El Qwen3‑0.6B del Colab original "
+                 "no viene dentro de esta APK ni se ejecuta directamente aquí.",
+            size_hint_y=None, height=dp(96), color=COLORS["muted"],
+            font_size="12sp", halign="left", valign="middle"
+        )
+        model_note.bind(size=lambda label, size: setattr(label, "text_size", (size[0], None)))
+        model_note.bind(texture_size=lambda label, size: setattr(label, "height", max(dp(72), size[1] + dp(8))))
+        form.add_widget(model_note)
+
+        mnn_button = Button(text="Abrir descarga: Qwen3‑1.7B‑MNN",
+                            size_hint_y=None, height=dp(44), background_normal="",
+                            background_color=COLORS["accent"], color=(1, 1, 1, 1),
+                            font_size="12sp")
+        mnn_button.bind(on_release=lambda *_: self._open_external_url(
+            "https://huggingface.co/taobao-mnn/Qwen3-1.7B-MNN"))
+        form.add_widget(mnn_button)
+        original_button = Button(text="Ver modelo del código original: Qwen3‑0.6B",
+                                 size_hint_y=None, height=dp(42), background_normal="",
+                                 background_color=COLORS["panel"], color=COLORS["text"],
+                                 font_size="12sp")
+        original_button.bind(on_release=lambda *_: self._open_external_url(
+            "https://huggingface.co/Qwen/Qwen3-0.6B"))
+        form.add_widget(original_button)
+        scroll.add_widget(form)
+        content.add_widget(scroll)
+
+        actions = BoxLayout(size_hint_y=None, height=dp(48), spacing=dp(8))
+        use_api = Button(text="Usar API / servidor local",
+                         background_normal="", background_color=COLORS["accent"],
+                         color=(1, 1, 1, 1), font_size="12sp")
+        local = Button(text="IA de computadora",
+                       background_normal="", background_color=COLORS["panel"],
+                       color=COLORS["text"], font_size="12sp")
+        actions.add_widget(use_api)
+        actions.add_widget(local)
+        content.add_widget(actions)
+        popup = Popup(title="Ajustes de Félix", content=content, size_hint=(0.94, 0.9),
+                      separator_color=COLORS["accent"], background_color=COLORS["background"])
+
+        def select_api(*_):
+            base = base_input.text.strip()
+            model = model_input.text.strip()
+            if not base or not model:
+                self.add_chat_bubble("Félix: escribe la dirección y el identificador del modelo.", "error")
+                return
+            self.api_base_url, self.api_model = base, model
+            self.api_key = key_input.text.strip()
+            self.use_api = True
+            self.settings_store.put("ai", base_url=base, model=model, use_api=True)
+            self._refresh_provider_label()
+            self.add_chat_bubble(
+                "Conexión configurada. La clave no se guarda en el dispositivo; vuelve a escribirla al abrir Félix.",
+                "felix"
+            )
+            popup.dismiss()
+
+        def select_local(*_):
+            self.use_api = False
+            self.api_key = ""
+            self.settings_store.put("ai", base_url=base_input.text.strip(),
+                                    model=model_input.text.strip(), use_api=False)
+            self._refresh_provider_label()
+            popup.dismiss()
+
+        use_api.bind(on_release=select_api)
+        local.bind(on_release=select_local)
+        popup.open()
 
     def show_touch(self, gesture):
         request_id = str(next(self.touch_ids))
         event = encode_message("touch_event", {"gesture": gesture}, request_id)
         reply = decode_message(touch_reply(event))
         if reply["request_id"] == request_id and reply["type"] == "emotion":
-            faces = {"happy": "^_^   Feliz", "angry": ">_<   Enojado"}
-            self.touch_face.text = faces[reply["payload"]["name"]]
+            faces = {"happy": "😸 Félix está contento", "angry": "😾 Félix se sorprendió"}
+            self.touch_face.text = faces.get(reply["payload"]["name"], "Félix te espera 😸")
 
-    def send_message(self, instance):
-        """Envía mensaje a Félix."""
+    def send_message(self, instance=None):
+        """Envía un mensaje al motor local o al servidor configurado."""
         message = self.text_input.text.strip()
-        
         if not message or self._busy:
             return
-        
-        # Mostrar mensaje del usuario
         self.add_chat_bubble(message, "user")
         self.text_input.text = ""
-        
-        # Procesar comandos especiales
+
         if message.lower().startswith(GATIMAGE_COMMAND):
             self.process_image_command(message)
         elif message.lower().startswith(HELP_COMMAND):
@@ -242,43 +381,47 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
             self.clear_chat(None)
         elif message.lower() == QUIT_COMMAND:
             self.stop()
+        elif self.use_api:
+            from src.mobile.api_client import chat_with_api
+            history = list(self.chat_history)
+            operation = partial(chat_with_api, message, history, self.api_base_url,
+                                self.api_model, self.api_key)
+            self._start_work(message, operation)
         else:
+            from kivy.utils import platform
+            if platform == "android":
+                self.add_chat_bubble(
+                    "Esta APK todavía no incluye un modelo local ejecutable. En ⚙︎ descarga/activa "
+                    "Qwen3‑1.7B‑MNN en MNN Chat y conecta su API local, o configura un proveedor compatible.",
+                    "error"
+                )
+                return
             history = list(self.chat_history)
             self._start_work(message, partial(self.chat_engine.chat, message, history))
 
-    def on_image_cmd(self, instance):
-        """Botón para generar imagen."""
-        cmd = f"{GATIMAGE_COMMAND} un gato estudioso"
-        self.text_input.text = cmd
+    def on_image_cmd(self, instance=None):
+        self.text_input.text = GATIMAGE_COMMAND + " un gato estudioso"
+        self.text_input.focus = True
 
     def on_help_cmd(self, instance=None):
-        """Botón para mostrar ayuda."""
-        help_text = (
-            "🐱 Comandos disponibles:\n\n"
-            f"• {GATIMAGE_COMMAND} <texto> - Generar imagen\n"
-            f"• {HELP_COMMAND} - Mostrar esta ayuda\n"
-            f"• {CLEAR_COMMAND} - Limpiar el chat\n"
-            f"• {QUIT_COMMAND} - Salir"
+        self.add_chat_bubble(
+            "Puedo conversar si configuras una API o el servidor local de MNN Chat en ⚙︎. "
+            "También puedo conectar con una placa ESP32 usando BLE, responder a caricias reales "
+            "del sensor y conservar este historial en el dispositivo. Usa @gatimage si hay un motor de imágenes disponible.",
+            "felix"
         )
-        self.add_chat_bubble(help_text, "felix")
 
-    def process_image_command(self, message: str):
-        """Procesa comando @gatimage."""
+    def process_image_command(self, message):
         prompt = re.sub(rf"^{re.escape(GATIMAGE_COMMAND)}\s*", "", message, flags=re.IGNORECASE).strip()
-        
         if not prompt:
             prompt = "un gato digital inteligente estudiando"
-        
-        self.add_chat_bubble("🐱 Félix: Generando imagen... esto puede tardar 30-60 segundos. Paciencia 🐱", "felix")
-        
+        self.add_chat_bubble("Estoy preparando la imagen… 😸", "felix")
+
         def generate_image():
             if self.image_engine is None:
-                # El chat no necesita las dependencias pesadas de imágenes.
                 from src.mobile.image_engine import ImageEngine
-
                 self.image_engine = ImageEngine()
             return self.image_engine.generate_image(prompt)
-
         self._start_work(message, generate_image, image=True)
 
     def _start_work(self, message, operation, image=False):
@@ -287,24 +430,24 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
         generation = self._generation
         self._busy = True
         self.send_btn.disabled = True
-        self.send_btn.text = "Procesando…"
+        self.send_btn.text = "…"
 
         def finish(result, error, dt):
             if self._stopped:
                 return
             self._busy = False
             self.send_btn.disabled = False
-            self.send_btn.text = "Enviar\n🐱"
+            self.send_btn.text = "➤"
             if generation != self._generation:
                 return
             if error is not None:
-                self.add_chat_bubble(f"❌ Error: {error}", "error")
+                self.add_chat_bubble("No pude terminar eso: {}".format(error), "error")
                 return
-            response = f"Imagen generada: {result}" if image else result
+            response = "Imagen guardada: {}".format(result) if image else result
             self.remember_turn(message, response)
             if self.history_error:
                 self.add_chat_bubble(self.history_error, "error")
-            self.add_chat_bubble(f"✅ Imagen guardada en: {result}" if image else result, "felix")
+            self.add_chat_bubble(response, "felix")
 
         def run():
             try:
@@ -322,47 +465,60 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
 
     def on_stop(self):
         self._stopped = True
+        self.api_key = ""
         if hasattr(self, "device_link"):
             self.device_link.close()
 
     def process_help_command(self):
-        """Procesa comando @help."""
         self.on_help_cmd()
 
-    def add_chat_bubble(self, text: str, sender: str):
-        """Añade un mensaje al chat."""
-        # Determinar color según el remitente
-        if sender == "user":
-            color = COLORS["user"]
-        elif sender == "felix":
-            color = COLORS["felix"]
-        elif sender == "error":
-            color = COLORS["error"]
-        else:
-            color = COLORS["text"]
-        
-        bubble = Label(
-            text=text,
-            size_hint_y=None,
-            height=max(50, len(text) * 8),
-            text_size=(350, None),
-            markup=True,
-            color=color,
-            font_size='14sp'
-        )
-        
-        # Fondo del bubble (simulado con padding)
-        bubble.padding = (10, 10)
-        
-        self.chat_box.add_widget(bubble)
-        self.chat_scroll.scroll_y = 0  # Scroll al final
+    def add_chat_bubble(self, text, sender):
+        """Dibuja mensajes como tarjetas redondeadas tipo chat."""
+        if not hasattr(self, "chat_box") or not KIVY_AVAILABLE:
+            return
+        row = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(62),
+                        spacing=dp(8), padding=(dp(2), dp(2)))
+        bubble = BoxLayout(orientation="vertical", size_hint_x=0.88, size_hint_y=None,
+                           height=dp(62), padding=(dp(13), dp(9)), spacing=dp(3))
+        shade = COLORS["user"] if sender == "user" else (
+            (0.28, 0.12, 0.15, 1) if sender == "error" else COLORS["bubble"])
+        with bubble.canvas.before:
+            Color(*shade)
+            bubble._card = RoundedRectangle(pos=bubble.pos, size=bubble.size,
+                                            radius=[dp(14)])
+        bubble.bind(pos=lambda widget, pos: setattr(widget._card, "pos", pos),
+                    size=lambda widget, size: setattr(widget._card, "size", size))
+        name = Label(text="Tú" if sender == "user" else ("Aviso" if sender == "error" else "😸 Félix"),
+                     size_hint_y=None, height=dp(18), color=COLORS["accent"] if sender != "error" else COLORS["error"],
+                     font_size="11sp", bold=True, halign="left", valign="middle")
+        name.bind(size=lambda label, size: setattr(label, "text_size", size))
+        body = Label(text=str(text), size_hint_y=None, color=COLORS["text"],
+                     font_size="14sp", halign="left", valign="top", markup=False)
+        body.bind(width=lambda label, width: setattr(label, "text_size", (max(1, width), None)))
+        body.bind(texture_size=lambda label, size: setattr(label, "height", max(dp(22), size[1] + dp(4))))
+        bubble.add_widget(name)
+        bubble.add_widget(body)
 
-    def clear_chat(self, instance):
-        """Limpia el historial de chat."""
+        def resize(*_):
+            bubble.height = name.height + body.height + dp(24)
+            row.height = bubble.height + dp(4)
+        body.bind(texture_size=lambda *_: resize())
+        if sender == "user":
+            row.add_widget(Widget())
+            row.add_widget(bubble)
+        else:
+            row.add_widget(bubble)
+            row.add_widget(Widget())
+        self.chat_box.add_widget(row)
+        Clock.schedule_once(lambda _dt: setattr(self.chat_scroll, "scroll_y", 0), 0.05)
+
+    def clear_chat(self, instance=None):
+        if not hasattr(self, "chat_box"):
+            return
         self._generation += 1
         self.chat_box.clear_widgets()
         self.forget_history()
-        self.add_chat_bubble("🐱 Félix: Nuevo chat, ¡hola Luciano!", "felix")
+        self.add_chat_bubble("Nuevo chat. ¿Qué vamos a descubrir hoy? 😸", "felix")
         if self.history_error:
             self.add_chat_bubble(self.history_error, "error")
 

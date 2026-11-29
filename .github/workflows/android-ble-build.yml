@@ -8,6 +8,10 @@ on:
       - "src/mobile/recipes/bleak/**"
       - "src/mobile/ble_client.py"
       - "src/mobile/ble_panel.py"
+      - "src/mobile/main.py"
+      - "src/mobile/api_client.py"
+      - "src/mobile/chat_engine.py"
+      - "src/core/personality.py"
       - "src/core/device_protocol.py"
       - "src/core/touch.py"
   workflow_dispatch:

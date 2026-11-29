@@ -1,0 +1,73 @@
+"""Cliente HTTP para APIs compatibles con OpenAI Chat Completions.
+
+La clave solo permanece en memoria durante la sesión y nunca se guarda en
+el repositorio ni en el archivo de ajustes de Félix.
+"""
+import json
+from urllib.parse import urlparse
+from urllib.request import Request, urlopen
+
+from src.core.personality import FELIX_SYSTEM_PROMPT
+
+
+def _chat_completions_url(base_url):
+    base = (base_url or "").strip().rstrip("/")
+    if not base:
+        raise ValueError("Escribe la dirección base de la API.")
+    parsed = urlparse(base)
+    if parsed.scheme not in ("https", "http") or not parsed.netloc:
+        raise ValueError("La dirección debe empezar por https:// o http://.")
+    if parsed.scheme == "http" and parsed.hostname not in ("localhost", "127.0.0.1", "::1"):
+        raise ValueError("Para proteger la clave, usa HTTPS. HTTP solo se permite en este dispositivo.")
+    if base.endswith("/chat/completions"):
+        return base
+    if base.endswith("/v1"):
+        return base + "/chat/completions"
+    return base + "/v1/chat/completions"
+
+
+def chat_with_api(message, history, base_url, model, api_key=""):
+    """Envía el turno y el contexto reciente a un endpoint Chat Completions."""
+    endpoint = _chat_completions_url(base_url)
+    model = (model or "").strip()
+    if not model:
+        raise ValueError("Escribe el identificador del modelo de la API.")
+
+    messages = [{"role": "system", "content": FELIX_SYSTEM_PROMPT}]
+    for user_text, assistant_text in (history or [])[-4:]:
+        if user_text:
+            messages.append({"role": "user", "content": user_text})
+        if assistant_text:
+            messages.append({"role": "assistant", "content": assistant_text})
+    messages.append({"role": "user", "content": message})
+
+    payload = json.dumps({
+        "model": model,
+        "messages": messages,
+        "temperature": 0.7,
+        "max_tokens": 500,
+    }).encode("utf-8")
+    headers = {"Content-Type": "application/json", "Accept": "application/json"}
+    if (api_key or "").strip():
+        headers["Authorization"] = "Bearer " + api_key.strip()
+    request = Request(endpoint, data=payload, headers=headers, method="POST")
+
+    try:
+        with urlopen(request, timeout=90) as response:
+            result = json.loads(response.read().decode("utf-8"))
+    except Exception as exc:
+        reason = getattr(exc, "reason", None) or str(exc)
+        raise RuntimeError("No pude conectar con la API: {}".format(reason)) from exc
+
+    try:
+        content = result["choices"][0]["message"]["content"]
+        if isinstance(content, list):
+            content = "".join(
+                part.get("text", "") for part in content if isinstance(part, dict)
+            )
+        content = str(content).strip()
+    except (KeyError, IndexError, TypeError) as exc:
+        raise RuntimeError("La API respondió, pero no devolvió choices[0].message.content.") from exc
+    if not content:
+        raise RuntimeError("La API devolvió una respuesta vacía.")
+    return content

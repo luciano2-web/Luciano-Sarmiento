@@ -10,8 +10,8 @@ Esta guía corresponde a la app modular de `src/mobile`. El proyecto sigue en de
 | Probar sin descargar modelos | Consola con Python, pasos 1–3 | Arranque, ayuda e historial |
 | Abrir la interfaz de escritorio | Paso 4 | Interfaz Kivy, sujeta al entorno gráfico |
 | Experimentar con IA local | Paso 5 | Requiere dependencias y recursos compatibles |
-| Conectar una placa | [Guía BLE](../BLE_CONNECTION.md) | Integración experimental; prueba física pendiente |
-| Crear una APK | Apartado Android | Compilación todavía no verificada |
+| Conectar una placa | [Guía BLE](../BLE_CONNECTION.md) | Búsqueda BLE, servicio NUS y saludo del protocolo; falta probar en hardware físico |
+| Probar la APK | Workflow Android BLE | APK de depuración compilada; instalación y prueba física pendientes |
 
 ## 1. Obtener el código
 
@@ -182,19 +182,25 @@ Consola y Kivy pueden usar historiales distintos. Cada uno conserva hasta 200 tu
 
 ## Android e iOS
 
-### Hablar con Félix en el simulador
+### Modelos y conexión con la app Android
 
-Abre el [simulador web de Félix](https://felix-gatogpt-simulador.lucian15.chatgpt.site) y elige un modelo de conversación.
+La APK de Félix no trae modelos grandes ni un motor de inferencia local. La pantalla **⚙ Cerebro de Félix** abre las descargas y configura una API compatible con Chat Completions.
 
-- **Qwen en Android.** En [MNN Chat](https://github.com/alibaba/MNN/tree/master/apps/Android/MnnLlmChat), descarga y selecciona [Qwen3‑1.7B‑MNN](https://huggingface.co/taobao-mnn/Qwen3-1.7B-MNN). Activa el servicio API de la app. En el simulador, selecciona Qwen y comprueba que el puerto de `127.0.0.1` coincide con el que indica MNN Chat. Pulsa **Usar modelo** y envía un mensaje desde la misma tableta. La conexión requiere que el navegador y el servicio permitan la solicitud local. La prueba en una Redmi Pad SE física sigue pendiente.
-- **API personalizada.** Introduce la dirección base, el identificador del modelo y la clave si el proveedor la exige. Al enviar, el navegador comparte los turnos recientes con esa dirección. El servicio debe admitir Chat Completions y permitir solicitudes desde el sitio. Introduce la clave solo en el campo del simulador.
-- **TinyLlama en el navegador.** Selecciona TinyLlama y pulsa **Cargar TinyLlama**. La primera descarga ocupa unos 910 MB.
+- **Qwen3‑1.7B‑MNN (recomendado por esta guía):** instala [MNN Chat para Android](https://github.com/alibaba/MNN/tree/master/apps/Android/MnnLlmChat), descarga desde allí el [modelo Qwen3‑1.7B‑MNN](https://huggingface.co/taobao-mnn/Qwen3-1.7B-MNN) y activa el servidor/API de MNN Chat. En Félix, abre **⚙**, escribe la dirección local y el identificador que muestre MNN Chat, y toca **Usar API / servidor local**. El puerto lo indica la propia aplicación MNN Chat; no lo adivines. La API debe aceptar Chat Completions. Todavía falta validar ese flujo en una tablet física.
+- **API de otro proveedor:** escribe su dirección base, identificador de modelo y clave si la exige. Félix acepta endpoints compatibles con `/v1/chat/completions`. La clave se mantiene en memoria durante la sesión y se borra al cerrar la app; no se guarda en el repositorio ni en ajustes.
+- **Qwen3‑0.6B del Colab original:** su ficha se enlaza desde la app como referencia. Ese formato de Transformers no se ejecuta por sí mismo dentro de esta APK.
 
-Para probar la conversación, pregunta «Félix, ¿qué pasa si toco dos veces tu sensor?» y compara su respuesta con lo que ves en la OLED virtual.
+El código original de Colab también menciona SD‑Turbo para imágenes y Stable Video Diffusion para video. No se descargan ni se incluyen en la APK móvil: el paquete actual no integra esos motores. La aplicación no afirma que un peso esté listo para uso local solo porque se pueda abrir su ficha.
+
+Si no configuras una API, la app Android muestra que falta conectar un motor. El chat no inventa respuestas para aparentar que el modelo cargó.
+
+### Bluetooth desde Android
+
+En Félix toca **Buscar placa**, concede el permiso que solicite Android y elige el ESP32 que anuncia el nombre «Félix». La aplicación verifica el servicio BLE NUS y el saludo `hello_ack` antes de mostrar la conexión. Consulta [la guía de conexión BLE](../BLE_CONNECTION.md) para preparar el firmware y resolver errores.
 
 **Termux:** no hay una instalación completa validada del conjunto Kivy/Torch/BitsAndBytes del proyecto. No se ofrece `pip install -r ...` como una receta garantizada para Android.
 
-**Pendiente conocido de Android BLE:** el empaquetado de las clases Java del backend sigue abierto en el issue #80; añadir Bleak a requirements no demuestra que la APK pueda escanear.
+**BLE Android:** el workflow compila la APK con Bleak y sus clases Java. La búsqueda automática filtra placas llamadas Félix/Felix/GatoGPT, y la conexión se confirma con el servicio NUS y el saludo del protocolo. Aún falta comprobar la APK con una placa física.
 
 **APK Android de depuración:** [buildozer.spec](../../src/mobile/buildozer.spec) y el workflow [Android BLE debug build](../../.github/workflows/android-ble-build.yml) usan una receta local de Bleak para incluir sus clases Java. El workflow fija Bleak v3.0.1, compila el APK en GitHub Actions y publica el artefacto por 14 días.
 

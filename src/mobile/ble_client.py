@@ -1,4 +1,4 @@
-"""Real BLE NUS client; UI callbacks must marshal onto their own thread."""
+"""Cliente BLE NUS para detectar y enlazar la placa real de Félix."""
 import asyncio
 from threading import Thread, Event
 from src.core.device_protocol import MAX_MESSAGE_BYTES, decode_message, encode_message, ProtocolError
@@ -7,6 +7,7 @@ from src.core.touch import touch_reply
 SERVICE = '6e400001-b5a3-f393-e0a9-e50e24dcca9e'
 RX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e'
 TX = '6e400003-b5a3-f393-e0a9-e50e24dcca9e'
+FELIX_NAMES = ('felix', 'félix', 'gatogpt')
 
 
 class LineReceiver:
@@ -35,13 +36,47 @@ class DeviceLink:
     def __init__(self, on_status, on_message):
         self.on_status, self.on_message = on_status, on_message
         self.thread = None
+        self.scan_thread = None
         self.stop_event = Event()
+
+    def scan(self, on_devices):
+        """Escanea BLE y entrega solo anuncios con nombre de Félix/GatoGPT."""
+        if self.scan_thread and self.scan_thread.is_alive():
+            return
+        self.scan_thread = Thread(target=self._scan_run, args=(on_devices,), daemon=True)
+        self.scan_thread.start()
+
+    def _scan_run(self, on_devices):
+        try:
+            devices = asyncio.run(self._discover())
+            self.on_status('Selecciona la placa Félix encontrada' if devices else
+                           'No vi una placa llamada Félix. Enciéndela y vuelve a buscar.')
+            on_devices(devices, None)
+        except Exception as exc:
+            self.on_status('No pude buscar placas BLE: {}'.format(exc))
+            on_devices([], str(exc))
+
+    async def _discover(self):
+        from bleak import BleakScanner
+        self.on_status('Buscando ESP32 de Félix…')
+        found = await BleakScanner.discover(timeout=8)
+        devices = []
+        seen = set()
+        for device in found:
+            name = (getattr(device, 'name', None) or '').strip()
+            address = (getattr(device, 'address', None) or '').strip()
+            if not address or not any(token in name.casefold() for token in FELIX_NAMES):
+                continue
+            if address not in seen:
+                seen.add(address)
+                devices.append({'name': name or 'Félix', 'address': address})
+        return devices
 
     def connect(self, address):
         if self.thread and self.thread.is_alive():
             return
         if not address.strip():
-            self.on_status('Introduce la dirección BLE de tu placa')
+            self.on_status('Elige una placa detectada por Bluetooth')
             return
         self.stop_event.clear()
         self.thread = Thread(target=self._run, args=(address.strip(),), daemon=True)
@@ -62,10 +97,10 @@ class DeviceLink:
         if client_factory is None:
             from bleak import BleakClient, BleakScanner
             client_factory, scanner = BleakClient, BleakScanner
-        self.on_status('Buscando placa…')
+        self.on_status('Conectando con la placa…')
         device = await scanner.find_device_by_address(address, timeout=10)
         if device is None:
-            raise RuntimeError('Placa no encontrada; comprueba dirección y Bluetooth')
+            raise RuntimeError('Placa no encontrada; comprueba que siga encendida y cerca')
         if self.stop_event.is_set():
             return
         receiver = LineReceiver()
@@ -86,16 +121,14 @@ class DeviceLink:
         async with client_factory(device) as client:
             service = client.services.get_service(SERVICE)
             if service is None or service.get_characteristic(RX) is None or service.get_characteristic(TX) is None:
-                raise RuntimeError('La placa no ofrece el servicio BLE de Félix')
+                raise RuntimeError('La placa no anuncia el servicio BLE de Félix (NUS)')
             await client.start_notify(TX, notify)
 
             async def write(raw):
-                # 20 bytes works even with the default ATT MTU of 23.
                 for offset in range(0, len(raw), 20):
                     await client.write_gatt_char(RX, raw[offset:offset+20], response=True)
 
             await write(encode_message('hello', {}, 'hello-1'))
-            # Connected means a real protocol handshake, not merely a GATT link.
             pending = []
             deadline = loop.time() + 5
             while True:
@@ -123,4 +156,3 @@ class DeviceLink:
                         continue
                     await write(reply)
                 self.on_message(message)
-
