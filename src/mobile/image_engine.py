@@ -204,7 +204,8 @@ class ImageEngine:
             try:
                 # Intentar usar una fuente
                 font = ImageFont.truetype("arial.ttf", 60)
-            except:
+            except (OSError, ValueError):
+                # La fuente no existe o no se puede abrir (común en Android).
                 font = ImageFont.load_default()
             
             draw.text((100, 100), "🐱", fill=(0, 0, 0), font=font)
