@@ -31,8 +31,8 @@ try:
     from kivy.uix.textinput import TextInput
     from kivy.uix.button import Button
     from kivy.uix.label import Label
-    from kivy.uix.image import Image as KivyImage
-    from kivy.garden.matplotlib.backend_kivyagg import FigureCanvasKivyAgg
+    # garden-matplotlib no viene con Kivy base y FigureCanvasKivyAgg no se usa;
+    # importarlo aquí desactivaba KIVY_AVAILABLE aunque Kivy estuviera instalado.
     from kivy.core.window import Window
     KIVY_AVAILABLE = True
 except ImportError:
