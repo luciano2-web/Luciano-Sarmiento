@@ -2,7 +2,7 @@
 
 Gracias a todas las personas que han contribuido a este proyecto.
 
-> 🤖 Este archivo se actualiza automáticamente por \.github/workflows/levels.yml.
+> 🤖 Este archivo se actualiza automáticamente por .github/workflows/levels.yml.
 
 ## Colaboradores
 
