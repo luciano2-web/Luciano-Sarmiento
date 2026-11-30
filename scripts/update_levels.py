@@ -215,7 +215,7 @@ def regenerate_docs(data):
     md = (
         "# Colaboradores de Felix / GatoGPT\n\n"
         "Gracias a todas las personas que han contribuido a este proyecto.\n\n"
-        "> 🤖 Este archivo se actualiza automáticamente por \.github/workflows/levels.yml.\n\n"
+        "> 🤖 Este archivo se actualiza automáticamente por \\.github/workflows/levels.yml.\n\n"
         "## Colaboradores\n\n"
         "| Usuario | Contribuciones | Nivel |\n|---|---|---|\n"
         f"{rows}\n\n"
