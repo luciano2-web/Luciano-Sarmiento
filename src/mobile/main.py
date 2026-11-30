@@ -104,6 +104,7 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
         self.image_engine = None
         self.init_history(Path(self.user_data_dir) / "chat_history.json")
         self._generation = 0
+        self.touch_ids = count(1)
         self._stopped = False
         self._busy = False
         self.api_base_url = "https://api.openai.com/v1"
