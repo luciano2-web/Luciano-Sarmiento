@@ -61,6 +61,8 @@ def chat_with_api(message, history, base_url, model, api_key=""):
 
     try:
         content = result["choices"][0]["message"]["content"]
+        if content is None:
+            raise RuntimeError("La API devolvió una respuesta vacía.")
         if isinstance(content, list):
             content = "".join(
                 part.get("text", "") for part in content if isinstance(part, dict)
