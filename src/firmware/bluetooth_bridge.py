@@ -27,7 +27,10 @@ except ImportError:
 _UART_UUID = bluetooth.UUID("6E400001-B5A3-F393-E0A9-E50E24DCCA9E") if bluetooth else None
 _TX_UUID = bluetooth.UUID("6E400003-B5A3-F393-E0A9-E50E24DCCA9E") if bluetooth else None
 _RX_UUID = bluetooth.UUID("6E400002-B5A3-F393-E0A9-E50E24DCCA9E") if bluetooth else None
-_FLAG_WRITE = (bluetooth.FLAG_WRITE | bluetooth.FLAG_WRITE_NO_RESPONSE) if bluetooth else 0
+# MicroPython comprueba flags por bit (flags & FLAG_WRITE). OR-combinar
+# WRITE y WRITE_NO_RESPONSE da 0x000C, que no es una propiedad GATT válida:
+# el cliente escribe con response=True, que exige FLAG_WRITE puro.
+_FLAG_WRITE = bluetooth.FLAG_WRITE if bluetooth else 0
 _FLAG_NOTIFY = bluetooth.FLAG_NOTIFY if bluetooth else 0
 
 
