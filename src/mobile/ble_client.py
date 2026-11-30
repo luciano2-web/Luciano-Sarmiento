@@ -132,7 +132,12 @@ class DeviceLink:
             pending = []
             deadline = loop.time() + 5
             while True:
-                message = await asyncio.wait_for(inbox.get(), max(0.01, deadline-loop.time()))
+                try:
+                    message = await asyncio.wait_for(inbox.get(), max(0.01, deadline-loop.time()))
+                except asyncio.TimeoutError:
+                    # wait_for lanza asyncio.TimeoutError al vencer el plazo; sin
+                    # este catch sube a _run y el usuario ve "Error BLE: " vacío.
+                    raise TimeoutError('La placa no confirmó el protocolo') from None
                 if message['type'] == 'hello_ack' and message.get('request_id') == 'hello-1':
                     break
                 if message['type'] == 'touch_event':
