@@ -5,6 +5,7 @@ from display import DisplayController
 from touch_sensor import TouchSensor
 from bluetooth_bridge import BluetoothBridge
 from device_session import DeviceSession
+from peripherals import PeripheralController
 
 
 def main():
@@ -13,6 +14,8 @@ def main():
         print("[Felix] Revisa OLED, controlador y conexiones I2C.")
         return
     bridge = BluetoothBridge()
+    # Un servo por pata. Confirmar GPIO y fuente externa antes de energizar.
+    peripherals = PeripheralController({"front_left": 13, "front_right": 14, "rear_left": 25, "rear_right": 26})
     try:
         bridge.start_server()
         session = DeviceSession(bridge, display)
@@ -27,9 +30,12 @@ def main():
                 gesture = event["type"]
                 if gesture in ("pet", "annoyed"):
                     session.touch(gesture)
+                    peripherals.command("walk", 0.35)
             session.poll()
+            peripherals.update()
             time.sleep_ms(20)
     finally:
+        peripherals.deinit()
         bridge.close()
         display.deinitialize()
 
