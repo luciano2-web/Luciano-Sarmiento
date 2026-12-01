@@ -7,6 +7,9 @@ from bluetooth_bridge import BluetoothBridge
 from device_session import DeviceSession
 from peripherals import PeripheralController
 
+# Enable only for a supervised, supported bench test.
+ENABLE_MOTION = False
+SERVO_PINS = {"front_left": 13, "front_right": 14, "rear_left": 25, "rear_right": 26}
 
 def main():
     display = DisplayController()
@@ -15,27 +18,38 @@ def main():
         return
     bridge = BluetoothBridge()
     # Un servo por pata. Confirmar GPIO y fuente externa antes de energizar.
-    peripherals = PeripheralController({"front_left": 13, "front_right": 14, "rear_left": 25, "rear_right": 26})
+    peripherals = None
     try:
+        peripherals = PeripheralController(SERVO_PINS if ENABLE_MOTION else None)
         bridge.start_server()
         session = DeviceSession(bridge, display)
         if not display.show_felix_face("neutral"):
             return
         print("[Felix] Calibrando. Mantén el electrodo libre.")
         sensor = TouchSensor.from_esp32()
+        was_connected = bridge.is_connected()
         print("[Felix] Listo. Toca y suelta el electrodo.")
         while True:
+            connected = bridge.is_connected()
+            lost_link = was_connected and not connected
+            if lost_link:
+                peripherals.command("stop")
+            was_connected = connected
             event = sensor.poll()
             if event:
                 gesture = event["type"]
                 if gesture in ("pet", "annoyed"):
                     session.touch(gesture)
-                    peripherals.command("walk", 0.35)
+                    if gesture == "annoyed":
+                        peripherals.command("stop")
+                    elif ENABLE_MOTION and not lost_link:
+                        peripherals.command("walk", 0.35)
             session.poll()
             peripherals.update()
             time.sleep_ms(20)
     finally:
-        peripherals.deinit()
+        if peripherals is not None:
+            peripherals.deinit()
         bridge.close()
         display.deinitialize()
 
