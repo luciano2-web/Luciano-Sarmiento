@@ -23,6 +23,12 @@
 
 ---
 
+## 📺 Canal de YouTube
+
+Sigue los avances de Félix / GatoGPT en nuestro [canal de YouTube](https://www.youtube.com/@Luciano-sarmientofel).
+
+---
+
 ## ✨ Visión general
 
 Félix / GatoGPT es un proyecto open-source en desarrollo que explora la integración de inteligencia artificial, software móvil y hardware basado en ESP32 en un robot con forma de gato. El objetivo es construir un prototipo físico capaz de interactuar mediante conversación y respuestas programadas.
