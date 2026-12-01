@@ -20,12 +20,15 @@ mpremote connect auto fs cp src/firmware/display.py :display.py
 mpremote connect auto fs cp src/firmware/touch_sensor.py :touch_sensor.py
 mpremote connect auto fs cp src/firmware/bluetooth_bridge.py :bluetooth_bridge.py
 mpremote connect auto fs cp src/firmware/device_session.py :device_session.py
+mpremote connect auto fs cp src/firmware/peripherals.py :peripherals.py
+mpremote connect auto fs cp src/firmware/quadruped_motion.py :quadruped_motion.py
+mpremote connect auto fs cp src/firmware/camera.py :camera.py
 mpremote connect auto fs cp src/core/device_protocol.py :device_protocol.py
 mpremote connect auto fs cp src/firmware/main.py :main.py
 mpremote connect auto reset
 ```
 
-Este es un despliegue plano: los seis archivos deben quedar juntos en la raíz de la placa, además del controlador SSD1306. El puente usa el protocolo local cuando no existe el paquete `src`.
+Este es un despliegue plano: los nueve archivos deben quedar juntos en la raíz de la placa, además del controlador SSD1306. El puente usa el protocolo local cuando no existe el paquete `src`.
 
 ## Primera comprobación
 
@@ -33,13 +36,17 @@ Deja libre el electrodo durante la calibración. Inspecciona la salida con `mpre
 
 El código imprime `[Felix] Listo. Toca y suelta el electrodo.` después de inicializar pantalla, BLE y sensor. Un toque muestra una cara feliz; un doble toque, sorpresa. Es el comportamiento esperado por el código, aún pendiente de comprobar en placa.
 
+## Movimiento: solo en banco supervisado
+
+Los servos están desactivados por defecto (`ENABLE_MOTION = False`). No habilites la opción hasta revisar pines, alimentación externa, recorrido mecánico y un corte físico con una persona con experiencia. Prueba primero sin carga y con el cuerpo sujeto; perder el PWM no sostiene al robot. Con la opción habilitada, un toque inicia un gesto de hasta 900 ms en el bucle normal; doble toque y pérdida de un enlace BLE activo cancelan el gesto y quitan el PWM. No es un paro de emergencia ni una marcha validada. Audio en la placa sigue sin integrarse: GPIO 25/26 están compartidos con el módulo experimental de audio; no lo conectes con el mapa actual de servos.
+
 La comunicación usa BLE Nordic UART Service, no HC-05/SPP. Sigue la [guía BLE](../BLE_CONNECTION.md) para la app. La interfaz solo anuncia conexión después de recibir la confirmación del protocolo. Voz, micrófono, altavoz y servos no se validan mediante esta prueba.
 
 ## Diagnóstico
 
 | Problema | Comprobación |
 |---|---|
-| Import ausente | Verifica que copiaste los seis archivos y que SSD1306 está instalado |
+| Import ausente | Verifica que copiaste los nueve archivos y que SSD1306 está instalado |
 | No aparece OLED | Revisa alimentación, dirección I2C y pines del controlador |
 | No arranca BLE | Comprueba soporte BLE del firmware MicroPython y de la placa |
 | Gestos incorrectos | Reinicia con el electrodo libre; revisa calibración y montaje |
