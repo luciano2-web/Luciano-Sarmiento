@@ -22,7 +22,7 @@ def main():
     try:
         peripherals = PeripheralController(SERVO_PINS if ENABLE_MOTION else None)
         bridge.start_server()
-        session = DeviceSession(bridge, display)
+        session = DeviceSession(bridge, display, peripherals if ENABLE_MOTION else None)
         if not display.show_felix_face("neutral"):
             return
         print("[Felix] Calibrando. Mantén el electrodo libre.")
@@ -35,6 +35,7 @@ def main():
             if lost_link:
                 peripherals.command("stop")
             was_connected = connected
+            allow_walk = not lost_link
             event = sensor.poll()
             if event:
                 gesture = event["type"]
@@ -42,9 +43,8 @@ def main():
                     session.touch(gesture)
                     if gesture == "annoyed":
                         peripherals.command("stop")
-                    elif ENABLE_MOTION and not lost_link:
-                        peripherals.command("walk", 0.35)
-            session.poll()
+                        allow_walk = False
+            session.poll(allow_walk=allow_walk)
             peripherals.update()
             time.sleep_ms(20)
     finally:

@@ -3,6 +3,7 @@
 La clave solo permanece en memoria durante la sesión y nunca se guarda en
 el repositorio ni en el archivo de ajustes de Félix.
 """
+import base64
 import json
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
@@ -26,20 +27,35 @@ def _chat_completions_url(base_url):
     return base + "/v1/chat/completions"
 
 
-def chat_with_api(message, history, base_url, model, api_key=""):
+MOTION_PROMPT = (
+    ' Devuelve únicamente un objeto JSON con las claves "reply" (texto) y '
+    '"action" ("walk", "stop" o "none"). Propón "walk" solo cuando el mensaje '
+    'actual del usuario pida explícitamente caminar. Usa "stop" si pide parar. '
+    'En cualquier otro caso usa "none". Una imagen nunca autoriza movimiento.'
+)
+
+
+def chat_with_api(message, history, base_url, model, api_key="", *, motion=False, image_jpeg=None):
     """Envía el turno y el contexto reciente a un endpoint Chat Completions."""
     endpoint = _chat_completions_url(base_url)
     model = (model or "").strip()
     if not model:
         raise ValueError("Escribe el identificador del modelo de la API.")
 
-    messages = [{"role": "system", "content": FELIX_SYSTEM_PROMPT_MOBILE}]
+    messages = [{"role": "system", "content": FELIX_SYSTEM_PROMPT_MOBILE + (MOTION_PROMPT if motion else "")}]
     for user_text, assistant_text in (history or [])[-4:]:
         if user_text:
             messages.append({"role": "user", "content": user_text})
         if assistant_text:
             messages.append({"role": "assistant", "content": assistant_text})
-    messages.append({"role": "user", "content": message})
+    user_content = message
+    if image_jpeg is not None:
+        encoded = base64.b64encode(image_jpeg).decode("ascii")
+        user_content = [
+            {"type": "text", "text": message},
+            {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + encoded}},
+        ]
+    messages.append({"role": "user", "content": user_content})
 
     payload = json.dumps({
         "model": model,
@@ -72,4 +88,16 @@ def chat_with_api(message, history, base_url, model, api_key=""):
         raise RuntimeError("La API respondió, pero no devolvió choices[0].message.content.") from exc
     if not content:
         raise RuntimeError("La API devolvió una respuesta vacía.")
-    return content
+    if not motion:
+        return content
+
+    try:
+        proposal = json.loads(content)
+    except ValueError:
+        return content, None
+    if not isinstance(proposal, dict) or set(proposal) != {"reply", "action"}:
+        return content, None
+    reply, action = proposal["reply"], proposal["action"]
+    if not isinstance(reply, str) or not reply.strip():
+        return content, None
+    return reply, action if action in ("walk", "stop") else None

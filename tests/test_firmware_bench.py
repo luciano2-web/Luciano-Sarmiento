@@ -45,3 +45,16 @@ def test_walk_pulse_releases_pwm_and_cannot_be_extended(monkeypatch):
     motion.update(901)
     motion.command('stop')
     assert all(s._pwm.duty == 0 for s in motion.legs.values())
+
+
+def test_four_legs_move_in_diagonal_pairs(monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / 'src/firmware'))
+    import quadruped_motion as q
+
+    monkeypatch.setattr(q.time, 'ticks_ms', lambda: 0)
+    motion = q.QuadrupedMotion()
+    motion.command('walk', 0.5)
+    legs = motion.update(333)['legs']
+    assert set(legs) == {'front_left', 'front_right', 'rear_left', 'rear_right'}
+    assert legs['front_left']['angle'] == legs['rear_right']['angle'] > 90
+    assert legs['front_right']['angle'] == legs['rear_left']['angle'] < 90
