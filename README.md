@@ -1,8 +1,8 @@
-# <div align="center">🐱 Félix / GatoGPT</div>
+# Félix / GatoGPT — robot gato de código abierto con ESP32
 
 <div align="center">
 
-**🤖 Proyecto open-source de robot gato: IA conversacional, personalidad programada y hardware basado en ESP32**
+Firmware en MicroPython, app Android con Python y Kivy y un simulador web para probar el proyecto desde el navegador.
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-1A237E?style=for-the-badge)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.9%2B-A7D8FF?style=for-the-badge&logo=python)](https://www.python.org/)
