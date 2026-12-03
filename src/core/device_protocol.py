@@ -13,7 +13,7 @@ ALLOWED_TYPES = (
     "hello", "hello_ack", "ping", "pong", "touch_event",
     "audio_start", "audio_end", "transcript", "assistant_text",
     "tts_start", "tts_end", "emotion", "display_text",
-    "diagnostic", "error",
+    "diagnostic", "error", "motion",
 )
 
 

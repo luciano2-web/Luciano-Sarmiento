@@ -111,6 +111,7 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
         self.api_model = ""
         self.api_key = ""
         self.use_api = False
+        self.motion_session = None
         self.settings_store = JsonStore(str(Path(self.user_data_dir) / "felix_settings.json"))
         if self.settings_store.exists("ai"):
             saved = self.settings_store.get("ai")
@@ -157,6 +158,14 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
         self.touch_face = Label(text="Félix te espera 😸", size_hint_y=None, height=dp(24),
                                 color=COLORS["muted"], font_size="12sp")
         root.add_widget(self.touch_face)
+        controls = BoxLayout(size_hint_y=None, height=dp(40), spacing=dp(8))
+        self.motion_button = Button(text="Marcha IA: apagada")
+        self.motion_button.bind(on_release=self.toggle_motion)
+        vision = Button(text="Cámara ESP32-CAM")
+        vision.bind(on_release=self.open_robot_camera)
+        controls.add_widget(self.motion_button)
+        controls.add_widget(vision)
+        root.add_widget(controls)
 
         self.chat_scroll = ScrollView(do_scroll_x=False, bar_width=dp(3))
         self.chat_box = GridLayout(cols=1, spacing=dp(10), size_hint_y=None,
@@ -217,8 +226,8 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
 
     def _provider_label(self):
         if self.use_api:
-            return "API lista"
-        return "Sin IA"
+            return "API · activa"
+        return "API"
 
     def _refresh_provider_label(self):
         if hasattr(self, "provider_chip"):
@@ -250,7 +259,7 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
         form = BoxLayout(orientation="vertical", spacing=dp(8), size_hint_y=None)
         form.bind(minimum_height=form.setter("height"))
 
-        title = Label(text="[b]Cerebro de Félix[/b]", markup=True, size_hint_y=None,
+        title = Label(text="[b]API de Félix[/b]", markup=True, size_hint_y=None,
                       height=dp(34), color=COLORS["text"], font_size="19sp",
                       halign="left")
         title.bind(size=lambda label, size: setattr(label, "text_size", size))
@@ -326,7 +335,7 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
         actions.add_widget(use_api)
         actions.add_widget(local)
         content.add_widget(actions)
-        popup = Popup(title="Ajustes de Félix", content=content, size_hint=(0.94, 0.9),
+        popup = Popup(title="API", content=content, size_hint=(0.94, 0.9),
                       separator_color=COLORS["accent"], background_color=COLORS["background"])
 
         def select_api(*_):
@@ -335,6 +344,7 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
             if not base or not model:
                 self.add_chat_bubble("Félix: escribe la dirección y el identificador del modelo.", "error")
                 return
+            self.disarm_motion()
             self.api_base_url, self.api_model = base, model
             self.api_key = key_input.text.strip()
             self.use_api = True
@@ -347,6 +357,7 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
             popup.dismiss()
 
         def select_local(*_):
+            self.disarm_motion()
             self.use_api = False
             self.api_key = ""
             self.settings_store.put("ai", base_url=base_input.text.strip(),
@@ -383,11 +394,7 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
         elif message.lower() == QUIT_COMMAND:
             self.stop()
         elif self.use_api:
-            from src.mobile.api_client import chat_with_api
-            history = list(self.chat_history)
-            operation = partial(chat_with_api, message, history, self.api_base_url,
-                                self.api_model, self.api_key)
-            self._start_work(message, operation)
+            self.send_api_turn(message)
         else:
             from kivy.utils import platform
             if platform == "android":
@@ -399,6 +406,73 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
                 return
             history = list(self.chat_history)
             self._start_work(message, partial(self.chat_engine.chat, message, history))
+
+    def disarm_motion(self):
+        session, self.motion_session = self.motion_session, None
+        if session is not None:
+            session[0]("stop")
+        if hasattr(self, "motion_button"):
+            self.motion_button.text = "Marcha IA: apagada"
+
+    def toggle_motion(self, *_):
+        if self.motion_session is not None:
+            self.disarm_motion()
+            return
+        sender = self.device_link.motion_sender
+        if not self.use_api or sender is None:
+            self.add_chat_bubble("Activa la API y conecta una placa habilitada para marcha de banco.", "error")
+            return
+        self.motion_session = (sender,)
+        self.motion_button.text = "Parar y desactivar marcha"
+
+    def send_api_turn(self, message, camera_url=None, camera_token=""):
+        from src.mobile.api_client import chat_with_api
+        from src.mobile.robot_camera import fetch_snapshot
+
+        session = self.motion_session
+        sender = self.device_link.motion_sender
+        can_walk = session is not None and session[0] is sender and camera_url is None
+        history = list(self.chat_history)
+        base, model, key = self.api_base_url, self.api_model, self.api_key
+
+        def operation():
+            image = fetch_snapshot(camera_url, camera_token) if camera_url is not None else None
+            return chat_with_api(message, history, base, model, key, motion=can_walk, image_jpeg=image)
+
+        def display_reply(result):
+            if not can_walk:
+                return result
+            reply, action = result
+            if action and self.motion_session is session and self.device_link.motion_sender is sender:
+                sender(action)
+            return reply
+
+        self._start_work(message, operation, transform=display_reply)
+
+    def open_robot_camera(self, *_):
+        if self._busy or not self.use_api:
+            if not self.use_api:
+                self.add_chat_bubble("Configura una API con un modelo que acepte imágenes.", "error")
+            return
+        content = BoxLayout(orientation="vertical", spacing=dp(8), padding=dp(12))
+        address = TextInput(hint_text="http://dirección-local:81/capture", multiline=False)
+        token = TextInput(hint_text="Token de la cámara", password=True, multiline=False)
+        question = TextInput(hint_text="¿Qué ves frente a Félix?", multiline=False)
+        send = Button(text="Capturar y enviar a la API")
+        for widget in (address, token, question, send):
+            content.add_widget(widget)
+        popup = Popup(title="Visión · ESP32-CAM", content=content, size_hint=(0.94, 0.48))
+
+        def capture(*_):
+            if self._busy or not address.text.strip():
+                return
+            message = question.text.strip() or "¿Qué ves frente a Félix?"
+            popup.dismiss()
+            self.add_chat_bubble(message, "user")
+            self.send_api_turn(message, camera_url=address.text.strip(), camera_token=token.text.strip())
+
+        send.bind(on_release=capture)
+        popup.open()
 
     def on_image_cmd(self, instance=None):
         self.text_input.text = GATIMAGE_COMMAND + " un gato estudioso"
@@ -425,7 +499,7 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
             return self.image_engine.generate_image(prompt)
         self._start_work(message, generate_image, image=True)
 
-    def _start_work(self, message, operation, image=False):
+    def _start_work(self, message, operation, image=False, transform=None):
         if self._busy or self._stopped:
             return
         generation = self._generation
@@ -444,6 +518,8 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
             if error is not None:
                 self.add_chat_bubble("No pude terminar eso: {}".format(error), "error")
                 return
+            if transform is not None:
+                result = transform(result)
             response = "Imagen guardada: {}".format(result) if image else result
             self.remember_turn(message, response)
             if self.history_error:
@@ -464,7 +540,12 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
         except RuntimeError as exc:
             finish(None, str(exc), 0)
 
+    def on_pause(self):
+        self.disarm_motion()
+        return True
+
     def on_stop(self):
+        self.disarm_motion()
         self._stopped = True
         self.api_key = ""
         if hasattr(self, "device_link"):

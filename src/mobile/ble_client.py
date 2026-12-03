@@ -38,6 +38,7 @@ class DeviceLink:
         self.thread = None
         self.scan_thread = None
         self.stop_event = Event()
+        self.motion_sender = None
 
     def scan(self, on_devices):
         """Escanea BLE y entrega solo anuncios con nombre de Félix/GatoGPT."""
@@ -92,6 +93,8 @@ class DeviceLink:
             self.on_status('Error BLE: {}'.format(exc))
         else:
             self.on_status('Desconectado')
+        finally:
+            self.motion_sender = None
 
     async def _session(self, address, client_factory=None, scanner=None):
         if client_factory is None:
@@ -148,8 +151,30 @@ class DeviceLink:
                     return
                 if loop.time() >= deadline:
                     raise TimeoutError('La placa no confirmó el protocolo')
+            next_motion = None
+
+            def set_motion(action):
+                nonlocal next_motion
+                if client.is_connected and not self.stop_event.is_set():
+                    if action == 'stop' or (action == 'walk' and next_motion is None):
+                        next_motion = action
+
+            def send_motion(action):
+                if action not in ('walk', 'stop') or self.stop_event.is_set():
+                    return
+                try:
+                    loop.call_soon_threadsafe(set_motion, action)
+                except RuntimeError:
+                    # The BLE session ended while the UI was submitting the action.
+                    return
+
+            if message.get('payload', {}).get('motion') is True:
+                self.motion_sender = send_motion
             self.on_status('Conectado a Félix')
             while client.is_connected and not self.stop_event.is_set():
+                if next_motion is not None:
+                    action, next_motion = next_motion, None
+                    await write(encode_message('motion', {'action': action}))
                 try:
                     message = pending.pop(0) if pending else await asyncio.wait_for(inbox.get(), 0.2)
                 except asyncio.TimeoutError:

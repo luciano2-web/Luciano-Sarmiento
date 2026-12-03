@@ -2,9 +2,10 @@
 
 
 class DeviceSession:
-    def __init__(self, bridge, display):
+    def __init__(self, bridge, display, motion=None):
         self.bridge = bridge
         self.display = display
+        self.motion = motion
         self.counter = 0
         self.pending = []
 
@@ -19,7 +20,7 @@ class DeviceSession:
             self.pending.append(request_id)
             self.pending = self.pending[-16:]
 
-    def poll(self):
+    def poll(self, allow_walk=True):
         if not self.bridge.is_connected():
             self.pending = []
         # Bound work per iteration so a busy phone cannot starve the touch sensor.
@@ -31,7 +32,15 @@ class DeviceSession:
             request_id = message.get('request_id')
             if kind in ('hello', 'ping'):
                 self.bridge.send({'type': 'hello_ack' if kind == 'hello' else 'pong',
-                                  'payload': {}, 'request_id': request_id})
+                                  'payload': {'motion': True} if kind == 'hello' and self.motion else {},
+                                  'request_id': request_id})
+            elif kind == 'motion' and self.motion:
+                action = message.get('payload', {}).get('action')
+                if action == 'stop':
+                    self.motion.command('stop')
+                    allow_walk = False
+                elif action == 'walk' and allow_walk and self.bridge.is_connected():
+                    self.motion.command('walk', 0.5)
             elif kind == 'emotion' and request_id in self.pending:
                 name = message.get('payload', {}).get('name')
                 if name in ('happy', 'angry'):

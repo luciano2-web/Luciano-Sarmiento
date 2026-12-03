@@ -43,7 +43,7 @@ Este documento detalla **todos los componentes de hardware** necesarios para con
 | 10 | **Módulo Bluetooth** | HC-05 | 1 | $5 - $8 | Alternativa a Bluetooth del ESP32 | UART |
 | 11 | **Sensor de tacto** | TouchPad capacitivo integrado / electrodo táctil | 1 | Sin módulo externo si se usa el TouchPad integrado | Detectar caricias y pulsaciones | GPIO 32 (ESP32 clásico) |
 | 12 | **LED RGB** | WS2812B | 1 | $1 - $2 | Indicador de estado | PWM |
-| 13 | **Cámara (pendiente)** | Placa ESP32-S3 con PSRAM + cámara compatible (p. ej. OV2640 si la placa la admite) | 1 | Por definir | Capturar imágenes para visión | Interfaz de cámara de la placa |
+| 13 | **Módulo de visión opcional** | AI Thinker ESP32-CAM con OV2640 (segunda placa) | 1 | Por definir | Entregar una foto JPEG a la app | Wi-Fi local |
 | 14 | **Carcasa 3D** | Impresión 3D | 1 | $10 - $30 | Cuerpo de Félix | - |
 
 **Total estimado (con mejoras):** **$62 - $135 USD**, sin incluir cámara ni placa de visión (pendientes de selección).
@@ -54,7 +54,7 @@ El ESP32 clásico incluye entradas capacitivas TouchPad. El firmware de Félix r
 
 ### 📷 Cámara y visión
 
-La cámara **no está lista para conectar** al ESP32-WROOM-32 de la lista actual. Antes de escribir un controlador hay que elegir una placa concreta con memoria suficiente (recomendación a evaluar: ESP32-S3 con PSRAM y una cámara compatible, como OV2640 si la placa la soporta). El módulo de cámara debe tener un indicador visible y un control físico para apagarla; no se transmitirán imágenes sin autorización. La selección e integración están en el [Issue #39](https://github.com/luciano2-web/Luciano-Sarmiento/issues/39).
+El [ESP32-CAM con OV2640](../firmware/esp32_cam.md) es una segunda placa. Se monta en el cuerpo y envía fotos por Wi-Fi a la app. El ESP32-WROOM-32 conserva los servos y el enlace BLE. El montaje físico y la alimentación se deben verificar antes de energizar ambos módulos.
 
 ### 🦾 Servos y movimiento
 
@@ -113,7 +113,7 @@ flowchart TD
 | ESP32-C3 | WiFi + Bluetooth 5.0 | Menos GPIO | $8-$12 | ✅ Bueno |
 | Raspberry Pi Pico W | Más potente, MicroPython | No Bluetooth nativo | $10 | ❌ No recomendado |
 
-**Recomendación actual para control básico:** ESP32-WROOM-32. **Para visión integrada**, evaluar una placa ESP32-S3 con PSRAM y conector/interfaz de cámara; no asumir que el WROOM-32 puede sustituirla sin rediseñar pines y memoria.
+**Recomendación actual para control básico:** ESP32-WROOM-32. **Para añadir visión**, usa el ESP32-CAM como módulo independiente y conserva el WROOM-32.
 
 ---
 

@@ -27,6 +27,8 @@ def install_ble_panel(app, root):
     def update_status(text, dt):
         if not app._stopped:
             status.text = text
+            if text != "Conectado a Félix":
+                app.disarm_motion()
 
     def update_message(message, dt):
         if app._stopped:
@@ -94,7 +96,7 @@ def install_ble_panel(app, root):
             link.scan(show_devices)
 
     scan_button.bind(on_release=request_and_scan)
-    disconnect.bind(on_release=lambda *_: link.close())
+    disconnect.bind(on_release=lambda *_: (app.disarm_motion(), link.close()))
     panel.add_widget(status)
     panel.add_widget(scan_button)
     panel.add_widget(disconnect)
