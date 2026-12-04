@@ -25,7 +25,11 @@ Firmware en MicroPython, app Android con Python y Kivy y un simulador web para p
 
 ## 📺 Canal de YouTube
 
-Sigue los avances de Félix / GatoGPT en nuestro [canal de YouTube](https://www.youtube.com/@Luciano-sarmientofel).
+Conoce a Félix / GatoGPT, el gato robot de código abierto con ESP32. En el canal compartimos cómo funciona por dentro y cómo avanza el proyecto.
+
+**[Ver los vídeos de Félix en YouTube](https://www.youtube.com/@Luciano-sarmientofel/videos)**
+
+¿Quieres diseñar su cuerpo? Abre el [Taller 3D de Félix](https://felix-taller-3d.lucian15.chatgpt.site) y consulta el [concurso de carcasas](https://github.com/luciano2-web/Luciano-Sarmiento/issues/82).
 
 ---
 
