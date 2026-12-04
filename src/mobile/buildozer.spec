@@ -5,6 +5,7 @@
 title = GatoGPT Félix · BLE de prueba
 package.name = gato_gpt_felix
 package.domain = org.luciano
+icon.filename = ../../assets/felix_mark.png
 
 source.dir = ../..
 source.include_exts = py,png,jpg,kv,atlas,yaml
@@ -15,7 +16,7 @@ source.exclude_patterns = gatogpt_felix_luciano_colab.py,gatogpt_felix_colab.py,
 
 version = 1.0.0
 
-requirements = python3,kivy,bleak,pyjnius,async_to_sync,async-timeout
+requirements = python3,kivy,bleak,pyjnius,async_to_sync,async-timeout,websocket-client,certifi
 
 orientation = portrait
 fullscreen = 0

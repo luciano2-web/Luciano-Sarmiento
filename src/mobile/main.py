@@ -15,7 +15,9 @@ Uso:
 
 import re
 from functools import partial
-from threading import Thread
+from io import BytesIO
+from threading import Event, Thread
+from time import monotonic
 from datetime import datetime
 from pathlib import Path
 
@@ -50,6 +52,7 @@ except ImportError:
 
 # Configuración de directorios
 APP_DIR = Path(__file__).parent
+FELIX_MARK = str(APP_DIR.parents[1] / "assets" / "felix_mark.png")
 OUTPUT_DIR = APP_DIR / "felix_outputs"
 MODEL_CACHE_DIR = APP_DIR / "felix_models"
 OUTPUT_DIR.mkdir(exist_ok=True)
@@ -69,6 +72,7 @@ try:
     from kivy.uix.textinput import TextInput
     from kivy.uix.button import Button
     from kivy.uix.label import Label
+    from kivy.uix.image import Image
     from kivy.uix.popup import Popup
     from kivy.storage.jsonstore import JsonStore
     from kivy.metrics import dp
@@ -83,13 +87,13 @@ except ImportError:
 
 # Paleta de colores de Félix
 COLORS = {
-    "background": (0.055, 0.063, 0.082, 1),
-    "panel": (0.095, 0.11, 0.145, 1),
-    "bubble": (0.105, 0.12, 0.16, 1),
-    "user": (0.16, 0.23, 0.34, 1),
-    "accent": (0.35, 0.62, 1.0, 1),
-    "text": (0.93, 0.95, 0.98, 1),
-    "muted": (0.63, 0.68, 0.77, 1),
+    "background": (0.075, 0.105, 0.095, 1),
+    "panel": (0.13, 0.18, 0.16, 1),
+    "bubble": (0.11, 0.15, 0.14, 1),
+    "user": (0.20, 0.28, 0.24, 1),
+    "accent": (0.29, 0.46, 0.38, 1),
+    "text": (0.96, 0.92, 0.85, 1),
+    "muted": (0.70, 0.74, 0.67, 1),
     "error": (1.0, 0.45, 0.42, 1),
 }
 
@@ -112,6 +116,8 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
         self.api_key = ""
         self.use_api = False
         self.motion_session = None
+        self.video_stop = Event()
+        self.icon = FELIX_MARK
         self.settings_store = JsonStore(str(Path(self.user_data_dir) / "felix_settings.json"))
         if self.settings_store.exists("ai"):
             saved = self.settings_store.get("ai")
@@ -131,8 +137,7 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
 
         header = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(62),
                            spacing=dp(10), padding=(dp(2), dp(3)))
-        avatar = Label(text="😸", size_hint_x=None, width=dp(48), font_size="30sp",
-                       color=COLORS["text"])
+        avatar = Image(source=FELIX_MARK, size_hint_x=None, width=dp(50))
         titles = BoxLayout(orientation="vertical", spacing=0)
         title = Label(text="[b]Félix[/b]", markup=True, font_size="20sp",
                       color=COLORS["text"], halign="left", valign="bottom")
@@ -159,9 +164,11 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
                                 color=COLORS["muted"], font_size="12sp")
         root.add_widget(self.touch_face)
         controls = BoxLayout(size_hint_y=None, height=dp(40), spacing=dp(8))
-        self.motion_button = Button(text="Marcha IA: apagada")
+        self.motion_button = Button(text="Marcha IA: apagada", background_normal="",
+                                    background_color=COLORS["panel"], color=COLORS["text"])
         self.motion_button.bind(on_release=self.toggle_motion)
-        vision = Button(text="Cámara ESP32-CAM")
+        vision = Button(text="Cámara en vivo", background_normal="",
+                        background_color=COLORS["panel"], color=COLORS["text"])
         vision.bind(on_release=self.open_robot_camera)
         controls.add_widget(self.motion_button)
         controls.add_widget(vision)
@@ -215,7 +222,7 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
 
         self.add_chat_bubble(
             "¡Hola, Luciano! Soy Félix 😸 Puedo acompañarte con tus tareas, ideas, idiomas y proyectos. "
-            "En ⚙︎ puedes conectar una API o el servidor local de MNN Chat.", "felix"
+            "En API puedes elegir el modelo que usaremos.", "felix"
         )
         for message, response in self.chat_history:
             self.add_chat_bubble(message, "user")
@@ -425,19 +432,17 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
         self.motion_session = (sender,)
         self.motion_button.text = "Parar y desactivar marcha"
 
-    def send_api_turn(self, message, camera_url=None, camera_token=""):
+    def send_api_turn(self, message):
         from src.mobile.api_client import chat_with_api
-        from src.mobile.robot_camera import fetch_snapshot
 
         session = self.motion_session
         sender = self.device_link.motion_sender
-        can_walk = session is not None and session[0] is sender and camera_url is None
+        can_walk = session is not None and session[0] is sender
         history = list(self.chat_history)
         base, model, key = self.api_base_url, self.api_model, self.api_key
 
         def operation():
-            image = fetch_snapshot(camera_url, camera_token) if camera_url is not None else None
-            return chat_with_api(message, history, base, model, key, motion=can_walk, image_jpeg=image)
+            return chat_with_api(message, history, base, model, key, motion=can_walk)
 
         def display_reply(result):
             if not can_walk:
@@ -450,28 +455,98 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
         self._start_work(message, operation, transform=display_reply)
 
     def open_robot_camera(self, *_):
-        if self._busy or not self.use_api:
-            if not self.use_api:
-                self.add_chat_bubble("Configura una API con un modelo que acepte imágenes.", "error")
-            return
+        from kivy.core.image import Image as CoreImage
+        from kivy.uix.image import Image
+        from src.mobile.live_vision import stream_vision
+        from src.mobile.robot_camera import iter_video_frames
+
         content = BoxLayout(orientation="vertical", spacing=dp(8), padding=dp(12))
-        address = TextInput(hint_text="http://dirección-local:81/capture", multiline=False)
+        address = TextInput(hint_text="http://dirección-local:82/stream", multiline=False)
         token = TextInput(hint_text="Token de la cámara", password=True, multiline=False)
-        question = TextInput(hint_text="¿Qué ves frente a Félix?", multiline=False)
-        send = Button(text="Capturar y enviar a la API")
-        for widget in (address, token, question, send):
+        model = TextInput(hint_text="Identificador del modelo Gemini Live", multiline=False)
+        key = TextInput(hint_text="Clave de Gemini Live (opcional para solo vídeo)",
+                        password=True, multiline=False)
+        connect = Button(text="Conectar vídeo")
+        status = Label(text="La clave activa el envío continuo de vídeo a Gemini.",
+                       size_hint_y=None, height=dp(36))
+        observation = Label(text="", size_hint_y=None, height=dp(56))
+        observation.bind(size=lambda label, size: setattr(label, "text_size", size))
+        preview = Image()
+        for widget in (address, token, model, key, connect):
+            widget.size_hint_y = None
+            widget.height = dp(40)
             content.add_widget(widget)
-        popup = Popup(title="Visión · ESP32-CAM", content=content, size_hint=(0.94, 0.48))
+        for widget in (status, observation, preview):
+            content.add_widget(widget)
+        popup = Popup(title="Cámara en vivo", content=content, size_hint=(0.96, 0.9))
+        stopped = Event()
+        self.video_stop = stopped
+        latest = None
+        displayed = None
+        received_at = 0.0
 
-        def capture(*_):
-            if self._busy or not address.text.strip():
+        def redraw(_dt):
+            nonlocal displayed
+            frame = latest
+            if not stopped.is_set() and frame is not None and frame is not displayed:
+                displayed = frame
+                preview.texture = CoreImage(BytesIO(frame), ext="jpg", nocache=True).texture
+                status.text = "Vídeo en vivo"
+
+        refresh = Clock.schedule_interval(redraw, 0.15)
+
+        def cleanup(*_):
+            stopped.set()
+            refresh.cancel()
+
+        def start(*_):
+            url, secret = address.text.strip(), token.text.strip()
+            live_model, live_key = model.text.strip(), key.text.strip()
+            if not url or (live_key and not live_model):
+                status.text = "Escribe la URL de vídeo y el modelo si usas una clave."
                 return
-            message = question.text.strip() or "¿Qué ves frente a Félix?"
-            popup.dismiss()
-            self.add_chat_bubble(message, "user")
-            self.send_api_turn(message, camera_url=address.text.strip(), camera_token=token.text.strip())
+            connect.disabled = True
+            status.text = "Conectando al ESP32-CAM…"
+            if live_key:
+                self.disarm_motion()
+                observation.text = "Conectando el modelo en vivo…"
 
-        send.bind(on_release=capture)
+            def update(label, message, _dt):
+                if not stopped.is_set():
+                    label.text = message
+
+            def camera_worker():
+                nonlocal latest, received_at
+                try:
+                    for frame in iter_video_frames(url, secret, stopped):
+                        received_at = monotonic()
+                        latest = frame
+                except (OSError, ValueError) as exc:
+                    if not stopped.is_set():
+                        error = str(exc)
+                        def show_error(_dt):
+                            status.text = "Vídeo interrumpido: " + error
+                        Clock.schedule_once(show_error)
+                finally:
+                    stopped.set()
+
+            def vision_worker():
+                try:
+                    stream_vision(live_key, live_model,
+                                  lambda: latest if monotonic() - received_at < 2 else None,
+                                  stopped, lambda caption: Clock.schedule_once(
+                                      partial(update, observation, caption)))
+                except ImportError:
+                    Clock.schedule_once(partial(update, observation, "Falta instalar websocket-client."))
+                except (ValueError, RuntimeError) as exc:
+                    Clock.schedule_once(partial(update, observation, str(exc)))
+
+            Thread(target=camera_worker, daemon=True).start()
+            if live_key:
+                Thread(target=vision_worker, daemon=True).start()
+
+        popup.bind(on_dismiss=cleanup)
+        connect.bind(on_release=start)
         popup.open()
 
     def on_image_cmd(self, instance=None):
@@ -541,10 +616,12 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
             finish(None, str(exc), 0)
 
     def on_pause(self):
+        self.video_stop.set()
         self.disarm_motion()
         return True
 
     def on_stop(self):
+        self.video_stop.set()
         self.disarm_motion()
         self._stopped = True
         self.api_key = ""
