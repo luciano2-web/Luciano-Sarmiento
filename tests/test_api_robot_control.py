@@ -81,3 +81,36 @@ def test_firmware_accepts_only_supported_actions_when_enabled():
     queue(2, "arm", "walk")
     DeviceSession(bridge, display).poll()
     assert motion.commands[-1] == ("stop",)
+
+
+def test_idle_motion_drops_response_after_caregiver_activity():
+    from types import SimpleNamespace
+
+    from src.mobile import main
+
+    class InlineThread:
+        def __init__(self, target, daemon):
+            self.target = target
+
+        def start(self):
+            self.target()
+
+    pending, actions = [], []
+    sender = actions.append
+    app = SimpleNamespace(
+        idle_motion=True, motion_session=(sender,), _idle_event=None, _idle_request=None,
+        _stopped=False, _busy=False, device_link=SimpleNamespace(motion_sender=sender),
+        api_base_url="https://api.example", api_key="", api_model="test",
+        add_chat_bubble=lambda *_: None,
+    )
+    clock = SimpleNamespace(schedule_once=lambda callback, *_: pending.append(callback))
+    with patch.object(main, "Clock", clock, create=True), patch.object(main, "Thread", InlineThread), \
+            patch("src.mobile.api_client.chat_with_api", return_value=("¿Estás ahí?", "walk")):
+        main.FelixMobileApp._check_idle_motion(app, 0)
+        app._idle_request = None  # A new interaction cancelled the pending decision.
+        pending.pop()(0)
+        assert actions == []
+
+        main.FelixMobileApp._check_idle_motion(app, 0)
+        pending.pop()(0)
+        assert actions == ["walk"]

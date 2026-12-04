@@ -40,6 +40,7 @@ def install_ble_panel(app, root):
             if gesture == 'annoyed':
                 app.disarm_motion(notify_plate=False)
             if gesture in ('pet', 'annoyed'):
+                app.note_caregiver_activity()
                 app.touch_face.text = 'Félix reaccionó al toque · ' + ('😸 contento' if gesture == 'pet' else '😾 sorprendido')
                 Clock.schedule_once(lambda _dt: setattr(app.touch_face, 'text', 'Tu compañero felino está aquí'), 3)
 

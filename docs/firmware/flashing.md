@@ -55,3 +55,7 @@ La comunicación usa BLE Nordic UART Service, no HC-05/SPP. Sigue la [guía BLE]
 No hay una señal de LED ni un mensaje de micrófono listo garantizados por este firmware. No se presenta una ejecución en consola o con mocks como una prueba física.
 
 [Volver al README](../../README.md)
+
+### Iniciativa en banco
+
+Con la marcha activada, **Iniciativa** permite un solo gesto breve por periodo de inactividad. Tras dos minutos sin mensajes ni toques, la app consulta al modelo. Si este pide caminar, la placa aplica el mismo límite de banco de 900 ms. La app muestra «¿Sigues ahí?». El doble toque, la desconexión y salir de la app apagan la iniciativa. Una acción enviada tarde o después de una interacción se descarta. La función no localiza al cuidador ni guía al robot por la habitación.

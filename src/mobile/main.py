@@ -116,6 +116,9 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
         self.api_key = ""
         self.use_api = False
         self.motion_session = None
+        self.idle_motion = False
+        self._idle_event = None
+        self._idle_request = None
         self._stop_camera = None
         self.icon = FELIX_MARK
         self.settings_store = JsonStore(str(Path(self.user_data_dir) / "felix_settings.json"))
@@ -172,6 +175,10 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
         vision.bind(on_release=self.open_robot_camera)
         controls.add_widget(self.motion_button)
         controls.add_widget(vision)
+        self.idle_button = Button(text="Iniciativa: no", disabled=True, background_normal="",
+                                  background_color=COLORS["panel"], color=COLORS["text"])
+        self.idle_button.bind(on_release=self.toggle_idle_motion)
+        controls.add_widget(self.idle_button)
         root.add_widget(controls)
 
         self.chat_scroll = ScrollView(do_scroll_x=False, bar_width=dp(3))
@@ -389,6 +396,7 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
         message = self.text_input.text.strip()
         if not message or self._busy:
             return
+        self.note_caregiver_activity()
         self.add_chat_bubble(message, "user")
         self.text_input.text = ""
 
@@ -416,6 +424,11 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
 
     def disarm_motion(self, notify_plate=True):
         session, self.motion_session = self.motion_session, None
+        self.idle_motion = False
+        self.note_caregiver_activity()
+        if hasattr(self, "idle_button"):
+            self.idle_button.text = "Iniciativa: no"
+            self.idle_button.disabled = True
         if session is not None and notify_plate:
             session[0]("stop")
         if hasattr(self, "motion_button"):
@@ -431,7 +444,66 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
             return
         sender("arm")
         self.motion_session = (sender,)
-        self.motion_button.text = "Parar y desactivar marcha"
+        self.motion_button.text = "Parar marcha"
+        self.idle_button.disabled = False
+
+    def toggle_idle_motion(self, *_):
+        if self.motion_session is None:
+            return
+        self.idle_motion = not self.idle_motion
+        self.idle_button.text = "Iniciativa: sí" if self.idle_motion else "Iniciativa: no"
+        self.note_caregiver_activity()
+        if self.idle_motion:
+            self.add_chat_bubble(
+                "Si pasan dos minutos sin interacción, puedo hacer un gesto breve para llamar tu atención.",
+                "felix",
+            )
+
+    def note_caregiver_activity(self):
+        self._idle_request = None
+        if self._idle_event is not None:
+            self._idle_event.cancel()
+            self._idle_event = None
+        if self.idle_motion:
+            self._idle_event = Clock.schedule_once(self._check_idle_motion, 120)
+
+    def _check_idle_motion(self, _dt):
+        from src.mobile.api_client import chat_with_api
+
+        self._idle_event = None
+        session = self.motion_session
+        if self._stopped or not self.idle_motion or session is None or self._busy:
+            return
+        sender = session[0]
+        if self.device_link.motion_sender is not sender:
+            return
+        request = object()
+        self._idle_request = request
+        started = monotonic()
+        base, model, key = self.api_base_url, self.api_model, self.api_key
+
+        def finish(result, _dt):
+            if (self._stopped or self._busy or self.motion_session is not session
+                    or self._idle_request is not request or self.device_link.motion_sender is not sender
+                    or monotonic() - started > 15):
+                return
+            self._idle_request = None
+            if result is not None and result[1] == "walk":
+                sender("walk")
+                self.add_chat_bubble("¿Sigues ahí? 🐾", "felix")
+
+        def run():
+            try:
+                result = chat_with_api(
+                    "Han pasado dos minutos sin interacción. Si quieres llamar al cuidador, solicita "
+                    "caminar con un gesto breve de banco. Si prefieres esperar, elige ninguna acción.",
+                    [], base, model, key, motion=True,
+                )
+            except (OSError, RuntimeError, ValueError):
+                result = None
+            Clock.schedule_once(partial(finish, result))
+
+        Thread(target=run, daemon=True).start()
 
     def send_api_turn(self, message):
         from src.mobile.api_client import chat_with_api
