@@ -472,7 +472,10 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
 
         self._idle_event = None
         session = self.motion_session
-        if self._stopped or not self.idle_motion or session is None or self._busy:
+        if self._stopped or not self.idle_motion or session is None:
+            return
+        if self._busy:
+            self._idle_event = Clock.schedule_once(self._check_idle_motion, 5)
             return
         sender = session[0]
         if self.device_link.motion_sender is not sender:
