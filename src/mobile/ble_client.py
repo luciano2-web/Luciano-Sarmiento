@@ -151,34 +151,41 @@ class DeviceLink:
                     return
                 if loop.time() >= deadline:
                     raise TimeoutError('La placa no confirmó el protocolo')
-            next_motion = None
+            motion_epoch = message.get('payload', {}).get('motion_epoch')
+            motion_queue = []
 
-            def set_motion(action):
-                nonlocal next_motion
-                if client.is_connected and not self.stop_event.is_set():
-                    if action == 'stop' or (action == 'walk' and next_motion is None):
-                        next_motion = action
+            def set_motion(action, epoch):
+                if not client.is_connected or self.stop_event.is_set():
+                    return
+                if action == 'stop':
+                    motion_queue[:] = [(action, epoch)]
+                elif epoch == motion_epoch and len(motion_queue) < 2:
+                    motion_queue.append((action, epoch))
 
             def send_motion(action):
-                if action not in ('walk', 'stop') or self.stop_event.is_set():
+                if action not in ('arm', 'walk', 'stop') or self.stop_event.is_set():
                     return
                 try:
-                    loop.call_soon_threadsafe(set_motion, action)
+                    loop.call_soon_threadsafe(set_motion, action, motion_epoch)
                 except RuntimeError:
-                    # The BLE session ended while the UI was submitting the action.
                     return
 
-            if message.get('payload', {}).get('motion') is True:
+            if type(motion_epoch) is int:
                 self.motion_sender = send_motion
             self.on_status('Conectado a Félix')
             while client.is_connected and not self.stop_event.is_set():
-                if next_motion is not None:
-                    action, next_motion = next_motion, None
-                    await write(encode_message('motion', {'action': action}))
+                if motion_queue:
+                    action, epoch = motion_queue.pop(0)
+                    await write(encode_message('motion', {'action': action, 'epoch': epoch}))
                 try:
                     message = pending.pop(0) if pending else await asyncio.wait_for(inbox.get(), 0.2)
                 except asyncio.TimeoutError:
                     continue
+                if message['type'] == 'diagnostic':
+                    epoch = message.get('payload', {}).get('motion_epoch')
+                    if type(epoch) is int and type(motion_epoch) is int and epoch > motion_epoch:
+                        motion_epoch = epoch
+                        motion_queue.clear()
                 if message['type'] == 'touch_event':
                     try:
                         reply = touch_reply(encode_message(message['type'], message.get('payload'), message.get('request_id')))

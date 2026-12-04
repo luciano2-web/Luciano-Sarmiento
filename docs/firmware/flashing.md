@@ -38,7 +38,7 @@ El código imprime `[Felix] Listo. Toca y suelta el electrodo.` después de inic
 
 ## Movimiento: solo en banco supervisado
 
-Los servos están desactivados por defecto (`ENABLE_MOTION = False`). No habilites la opción hasta revisar pines, alimentación externa, recorrido mecánico y un corte físico con una persona con experiencia. Prueba primero sin carga y con el cuerpo sujeto; perder el PWM no sostiene al robot. Con la opción habilitada, la orden BLE `walk` inicia un ciclo de banco de hasta 900 ms. El doble toque, la orden `stop` y la pérdida del enlace activo cancelan el ciclo y quitan el PWM. Un toque cambia solo la cara. No es un paro de emergencia ni una marcha validada. Audio en la placa sigue sin integrarse: GPIO 25/26 están compartidos con el módulo experimental de audio; no lo conectes con el mapa actual de servos.
+Los servos están desactivados por defecto (`ENABLE_MOTION = False`). No habilites la opción hasta revisar pines, alimentación externa, recorrido mecánico y un corte físico con una persona con experiencia. Prueba primero sin carga y con el cuerpo sujeto; perder el PWM no sostiene al robot. Con la opción habilitada, la orden BLE `walk` inicia un ciclo de banco de hasta 900 ms. El doble toque, la orden `stop` y la pérdida del enlace activo cancelan el ciclo y quitan el PWM. Un toque cambia solo la cara. El doble toque, la orden de parada y la desconexión invalidan las órdenes previas. Vuelve a pulsar **Marcha IA** para habilitar el movimiento. Actualiza la app y el firmware juntos para activar la marcha. No es un paro de emergencia ni una marcha validada. Audio en la placa sigue sin integrarse: GPIO 25/26 están compartidos con el módulo experimental de audio; no lo conectes con el mapa actual de servos.
 
 La comunicación usa BLE Nordic UART Service, no HC-05/SPP. Sigue la [guía BLE](../BLE_CONNECTION.md) para la app. La interfaz solo anuncia conexión después de recibir la confirmación del protocolo. Voz, micrófono, altavoz y servos no se validan mediante esta prueba.
 
@@ -55,3 +55,7 @@ La comunicación usa BLE Nordic UART Service, no HC-05/SPP. Sigue la [guía BLE]
 No hay una señal de LED ni un mensaje de micrófono listo garantizados por este firmware. No se presenta una ejecución en consola o con mocks como una prueba física.
 
 [Volver al README](../../README.md)
+
+### Iniciativa en banco
+
+Con la marcha activada, **Iniciativa** permite un solo gesto breve por periodo de inactividad. Tras dos minutos sin mensajes ni toques, la app consulta al modelo. Si este pide caminar, la placa aplica el mismo límite de banco de 900 ms. La app muestra «¿Sigues ahí?». El doble toque, la desconexión y salir de la app apagan la iniciativa. Una acción enviada tarde o después de una interacción se descarta. La función no localiza al cuidador ni guía al robot por la habitación.
