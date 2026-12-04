@@ -33,8 +33,12 @@ def install_ble_panel(app, root):
     def update_message(message, dt):
         if app._stopped:
             return
+        if message['type'] == 'diagnostic' and 'motion_epoch' in message.get('payload', {}):
+            app.disarm_motion(notify_plate=False)
         if message['type'] == 'touch_event':
             gesture = message.get('payload', {}).get('gesture')
+            if gesture == 'annoyed':
+                app.disarm_motion(notify_plate=False)
             if gesture in ('pet', 'annoyed'):
                 app.touch_face.text = 'Félix reaccionó al toque · ' + ('😸 contento' if gesture == 'pet' else '😾 sorprendido')
                 Clock.schedule_once(lambda _dt: setattr(app.touch_face, 'text', 'Tu compañero felino está aquí'), 3)

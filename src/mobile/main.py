@@ -414,9 +414,9 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
             history = list(self.chat_history)
             self._start_work(message, partial(self.chat_engine.chat, message, history))
 
-    def disarm_motion(self):
+    def disarm_motion(self, notify_plate=True):
         session, self.motion_session = self.motion_session, None
-        if session is not None:
+        if session is not None and notify_plate:
             session[0]("stop")
         if hasattr(self, "motion_button"):
             self.motion_button.text = "Marcha IA: apagada"
@@ -429,6 +429,7 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
         if not self.use_api or sender is None:
             self.add_chat_bubble("Activa la API y conecta una placa habilitada para marcha de banco.", "error")
             return
+        sender("arm")
         self.motion_session = (sender,)
         self.motion_button.text = "Parar y desactivar marcha"
 

@@ -55,18 +55,29 @@ def test_firmware_accepts_only_supported_actions_when_enabled():
     with_motion = DeviceSession(bridge, display, motion)
     bridge.inbox.append(decode_message(encode_message("hello", {}, "test")))
     with_motion.poll()
-    assert bridge.sent[-1]["payload"] == {"motion": True}
+    assert bridge.sent[-1]["payload"] == {"motion": True, "motion_epoch": 0}
 
-    def queue(*actions):
-        bridge.inbox.extend(decode_message(encode_message("motion", {"action": action}))
+    def queue(epoch, *actions):
+        bridge.inbox.extend(decode_message(encode_message("motion", {"action": action, "epoch": epoch}))
                             for action in actions)
 
-    queue("spin", "walk", "stop", "walk")
+    queue(0, "spin", "walk", "arm", "walk")
+    with_motion.poll()
+    assert motion.commands == [("walk", 0.5)]
+
+    with_motion.touch("annoyed")
+    queue(0, "arm", "walk")
+    queue(1, "walk")
     with_motion.poll()
     assert motion.commands == [("walk", 0.5), ("stop",)]
 
-    queue("walk")
-    with_motion.poll(allow_walk=False)
-    queue("walk")
+    queue(1, "arm", "walk", "stop", "walk")
+    with_motion.poll()
+    assert motion.commands == [("walk", 0.5), ("stop",), ("walk", 0.5), ("stop",)]
+    queue(1, "arm", "walk")
+    with_motion.poll()
+    assert motion.commands[-1] == ("stop",)
+
+    queue(2, "arm", "walk")
     DeviceSession(bridge, display).poll()
-    assert motion.commands == [("walk", 0.5), ("stop",)]
+    assert motion.commands[-1] == ("stop",)

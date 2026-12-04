@@ -8,10 +8,14 @@ class DeviceSession:
         self.motion = motion
         self.counter = 0
         self.pending = []
+        self.motion_epoch = 0
+        self.motion_armed = False
 
     def touch(self, gesture):
         if gesture not in ('pet', 'annoyed'):
             return
+        if gesture == "annoyed":
+            self.stop_motion()
         self.counter += 1
         request_id = str(self.counter)
         # Local feedback remains available when no phone is connected.
@@ -20,7 +24,15 @@ class DeviceSession:
             self.pending.append(request_id)
             self.pending = self.pending[-16:]
 
-    def poll(self, allow_walk=True):
+    def stop_motion(self):
+        if self.motion is None:
+            return
+        self.motion_armed = False
+        self.motion_epoch += 1
+        self.motion.command('stop')
+        self.bridge.send({'type': 'diagnostic', 'payload': {'motion_epoch': self.motion_epoch}})
+
+    def poll(self):
         if not self.bridge.is_connected():
             self.pending = []
         # Bound work per iteration so a busy phone cannot starve the touch sensor.
@@ -32,15 +44,19 @@ class DeviceSession:
             request_id = message.get('request_id')
             if kind in ('hello', 'ping'):
                 self.bridge.send({'type': 'hello_ack' if kind == 'hello' else 'pong',
-                                  'payload': {'motion': True} if kind == 'hello' and self.motion else {},
+                                  'payload': {'motion': True, 'motion_epoch': self.motion_epoch}
+                                  if kind == 'hello' and self.motion else {},
                                   'request_id': request_id})
             elif kind == 'motion' and self.motion:
-                action = message.get('payload', {}).get('action')
+                payload = message.get('payload', {})
+                action = payload.get('action')
                 if action == 'stop':
-                    self.motion.command('stop')
-                    allow_walk = False
-                elif action == 'walk' and allow_walk and self.bridge.is_connected():
-                    self.motion.command('walk', 0.5)
+                    self.stop_motion()
+                elif self.bridge.is_connected() and payload.get('epoch') == self.motion_epoch:
+                    if action == 'arm':
+                        self.motion_armed = True
+                    elif action == 'walk' and self.motion_armed:
+                        self.motion.command('walk', 0.5)
             elif kind == 'emotion' and request_id in self.pending:
                 name = message.get('payload', {}).get('name')
                 if name in ('happy', 'angry'):
