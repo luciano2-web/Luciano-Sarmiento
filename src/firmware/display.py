@@ -378,20 +378,30 @@ class DisplayController:
             # Cabeza
             self.oled.ellipse(center_x, center_y - 5, 20, 20, 1)
             
-            # Ojos
+            eye_y = center_y - 5
+            left_eye, right_eye = center_x - 8, center_x + 8
             if emotion == "happy":
-                # Ojos felices (cerrados parcialmente)
-                self.oled.line(center_x - 10, center_y - 5, center_x - 5, center_y - 5, 1)
-                self.oled.line(center_x + 5, center_y - 5, center_x + 10, center_y - 5, 1)
-            elif emotion == "surprised":
-                # Ojos grandes
-                self.oled.ellipse(center_x - 8, center_y - 5, 3, 3, 1)
-                self.oled.ellipse(center_x + 8, center_y - 5, 3, 3, 1)
+                for eye_x in (left_eye, right_eye):
+                    self.oled.line(eye_x - 3, eye_y + 1, eye_x, eye_y - 2, 1)
+                    self.oled.line(eye_x, eye_y - 2, eye_x + 3, eye_y + 1, 1)
+            elif emotion == "sleepy":
+                self.oled.hline(left_eye - 3, eye_y + 2, 7, 1)
+                self.oled.hline(right_eye - 3, eye_y + 2, 7, 1)
+                self.oled.text("z", center_x + 22, center_y - 16)
             else:
-                # Ojos normales
-                self.oled.ellipse(center_x - 8, center_y - 5, 2, 2, 1)
-                self.oled.ellipse(center_x + 8, center_y - 5, 2, 2, 1)
-            
+                left_radius = 3 if emotion in ("surprised", "curious") else 2
+                right_radius = 3 if emotion == "surprised" else 2
+                self.oled.ellipse(left_eye, eye_y, left_radius, left_radius, 1)
+                self.oled.ellipse(right_eye, eye_y, right_radius, right_radius, 1)
+                if emotion == "angry":
+                    self.oled.line(left_eye - 4, eye_y - 6, left_eye + 4, eye_y - 2, 1)
+                    self.oled.line(right_eye - 4, eye_y - 2, right_eye + 4, eye_y - 6, 1)
+                elif emotion == "sad":
+                    self.oled.line(left_eye - 4, eye_y - 3, left_eye + 3, eye_y - 6, 1)
+                    self.oled.line(right_eye - 3, eye_y - 6, right_eye + 4, eye_y - 3, 1)
+                elif emotion == "curious":
+                    self.oled.hline(left_eye - 4, eye_y - 7, 8, 1)
+
             # Nariz
             for offset in range(4):
                 self.oled.hline(center_x - offset, center_y + 5 + offset, 2 * offset + 1, 1)
@@ -403,10 +413,11 @@ class DisplayController:
                 self.oled.line(center_x - 5, center_y + 12, center_x - 8, center_y + 15, 1)
                 self.oled.line(center_x + 5, center_y + 12, center_x + 8, center_y + 15, 1)
             elif emotion == "sad":
-                # Boca triste
-                self.oled.line(center_x - 5, center_y + 12, center_x + 5, center_y + 12, 1)
-                self.oled.line(center_x - 5, center_y + 12, center_x - 8, center_y + 10, 1)
-                self.oled.line(center_x + 5, center_y + 12, center_x + 8, center_y + 10, 1)
+                self.oled.hline(center_x - 4, center_y + 10, 9, 1)
+                self.oled.line(center_x - 4, center_y + 10, center_x - 7, center_y + 13, 1)
+                self.oled.line(center_x + 4, center_y + 10, center_x + 7, center_y + 13, 1)
+            elif emotion in ("surprised", "sleepy"):
+                self.oled.ellipse(center_x, center_y + 12, 3, 2, 1)
             else:
                 # Boca neutral
                 self.oled.line(center_x - 5, center_y + 10, center_x + 5, center_y + 10, 1)
@@ -425,6 +436,22 @@ class DisplayController:
             print(f"[Display] Error al mostrar cara: {e}")
             return False
     
+    def show_bitmap(self, frame: bytes) -> bool:
+        """Muestra un fotograma monocromo en formato SSD1306 (MONO_VLSB)."""
+        if not self.is_initialized or self.oled is None:
+            return False
+        if not isinstance(frame, (bytes, bytearray, memoryview)):
+            return False
+        if len(frame) != len(self.oled.buffer):
+            return False
+        try:
+            self.oled.buffer[:] = frame
+            self.oled.show()
+            return True
+        except (OSError, ValueError) as error:
+            print(f"[Display] Error al mostrar bitmap: {error}")
+            return False
+
     def show_progress(self, progress: int, total: int = 100, label: str = "") -> bool:
         """
         Muestra una barra de progreso.

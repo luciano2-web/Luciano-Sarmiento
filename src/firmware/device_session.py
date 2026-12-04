@@ -57,6 +57,19 @@ class DeviceSession:
                         self.motion_armed = True
                     elif action == 'walk' and self.motion_armed:
                         self.motion.command('walk', 0.5)
+            elif kind == 'face':
+                name = message.get('payload', {}).get('name')
+                if name in ('neutral', 'happy', 'surprised', 'sad', 'angry', 'curious', 'sleepy'):
+                    self.display.show_felix_face(name)
+            elif kind == 'bitmap' and not self.motion_armed and hasattr(self.display, 'show_bitmap'):
+                from binascii import a2b_base64
+
+                data = message.get('payload', {}).get('data')
+                if isinstance(data, str) and len(data) == 1368:
+                    try:
+                        self.display.show_bitmap(a2b_base64(data))
+                    except (TypeError, ValueError):
+                        pass
             elif kind == 'emotion' and request_id in self.pending:
                 name = message.get('payload', {}).get('name')
                 if name in ('happy', 'angry'):

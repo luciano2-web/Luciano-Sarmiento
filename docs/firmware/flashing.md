@@ -59,3 +59,9 @@ No hay una señal de LED ni un mensaje de micrófono listo garantizados por este
 ### Iniciativa en banco
 
 Con la marcha activada, **Iniciativa** permite un solo gesto breve por periodo de inactividad. Tras dos minutos sin mensajes ni toques, la app consulta al modelo. Si este pide caminar, la placa aplica el mismo límite de banco de 900 ms. La app muestra «¿Sigues ahí?». El doble toque, la desconexión y salir de la app apagan la iniciativa. Una acción enviada tarde o después de una interacción se descarta. La función no localiza al cuidador ni guía al robot por la habitación.
+
+### Expresiones y audio del cuerpo
+
+Una app conectada puede enviar una expresión de la respuesta de chat a la OLED. Hay siete expresiones programadas. Si el motor de imágenes está instalado, `@gatimage` puede enviar una imagen monocroma de 128 × 64 con la marcha desactivada. El flujo de cámara se ve en la app.
+
+El audio experimental en la placa todavía no transporta la conversación. El INMP441 y la salida existente comparten GPIO 25 y 26 con las patas traseras. Antes de cablear el audio, hay que validar un mapa de pines compatible y una salida amplificada para el parlante. Después habrá que probar la captura, el transporte y la reproducción junto con el paro de marcha en banco.
