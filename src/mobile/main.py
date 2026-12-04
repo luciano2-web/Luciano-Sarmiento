@@ -514,13 +514,21 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
         history = list(self.chat_history)
         base, model, key = self.api_base_url, self.api_model, self.api_key
 
+        display = self.device_link.display_sender
+
         def operation():
-            return chat_with_api(message, history, base, model, key, motion=can_walk)
+            return chat_with_api(message, history, base, model, key,
+                                 motion=can_walk, expression=display is not None)
 
         def display_reply(result):
-            if not can_walk:
+            if display is not None:
+                reply, action, face = result
+                if face and self.device_link.display_sender is display:
+                    display("face", {"name": face})
+            elif can_walk:
+                reply, action = result
+            else:
                 return result
-            reply, action = result
             if action and self.motion_session is session and self.device_link.motion_sender is sender:
                 sender(action)
             return reply
@@ -677,13 +685,24 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
         if not prompt:
             prompt = "un gato digital inteligente estudiando"
         self.add_chat_bubble("Estoy preparando la imagen… 😸", "felix")
+        display = self.device_link.display_sender
 
         def generate_image():
             if self.image_engine is None:
                 from src.mobile.image_engine import ImageEngine
                 self.image_engine = ImageEngine()
             return self.image_engine.generate_image(prompt)
-        self._start_work(message, generate_image, image=True)
+        def show_image(path):
+            if (display is not None and self.device_link.display_sender is display
+                    and self.motion_session is None and Path(path).is_file()):
+                try:
+                    from src.mobile.oled_image import encode_oled_image
+                    display("bitmap", {"data": encode_oled_image(path)})
+                except (ImportError, OSError, ValueError):
+                    self.add_chat_bubble("No pude adaptar esta imagen a la pantalla OLED.", "error")
+            return path
+
+        self._start_work(message, generate_image, image=True, transform=show_image)
 
     def _start_work(self, message, operation, image=False, transform=None):
         if self._busy or self._stopped:
