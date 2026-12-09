@@ -33,18 +33,14 @@ def main():
             connected = bridge.is_connected()
             lost_link = was_connected and not connected
             if lost_link:
-                peripherals.command("stop")
+                session.stop_motion()
             was_connected = connected
-            allow_walk = not lost_link
             event = sensor.poll()
             if event:
                 gesture = event["type"]
                 if gesture in ("pet", "annoyed"):
                     session.touch(gesture)
-                    if gesture == "annoyed":
-                        peripherals.command("stop")
-                        allow_walk = False
-            session.poll(allow_walk=allow_walk)
+            session.poll()
             peripherals.update()
             time.sleep_ms(20)
     finally:

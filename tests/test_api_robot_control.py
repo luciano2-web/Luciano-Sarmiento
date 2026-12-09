@@ -55,18 +55,90 @@ def test_firmware_accepts_only_supported_actions_when_enabled():
     with_motion = DeviceSession(bridge, display, motion)
     bridge.inbox.append(decode_message(encode_message("hello", {}, "test")))
     with_motion.poll()
-    assert bridge.sent[-1]["payload"] == {"motion": True}
+    assert bridge.sent[-1]["payload"] == {"motion": True, "motion_epoch": 0}
 
-    def queue(*actions):
-        bridge.inbox.extend(decode_message(encode_message("motion", {"action": action}))
+    def queue(epoch, *actions):
+        bridge.inbox.extend(decode_message(encode_message("motion", {"action": action, "epoch": epoch}))
                             for action in actions)
 
-    queue("spin", "walk", "stop", "walk")
+    queue(0, "spin", "walk", "arm", "walk")
+    with_motion.poll()
+    assert motion.commands == [("walk", 0.5)]
+
+    with_motion.touch("annoyed")
+    queue(0, "arm", "walk")
+    queue(1, "walk")
     with_motion.poll()
     assert motion.commands == [("walk", 0.5), ("stop",)]
 
-    queue("walk")
-    with_motion.poll(allow_walk=False)
-    queue("walk")
+    queue(1, "arm", "walk", "stop", "walk")
+    with_motion.poll()
+    assert motion.commands == [("walk", 0.5), ("stop",), ("walk", 0.5), ("stop",)]
+    queue(1, "arm", "walk")
+    with_motion.poll()
+    assert motion.commands[-1] == ("stop",)
+
+    queue(2, "arm", "walk")
     DeviceSession(bridge, display).poll()
-    assert motion.commands == [("walk", 0.5), ("stop",)]
+    assert motion.commands[-1] == ("stop",)
+
+
+def test_idle_motion_drops_response_after_caregiver_activity():
+    from types import SimpleNamespace
+
+    from src.mobile import main
+
+    class InlineThread:
+        def __init__(self, target, daemon):
+            self.target = target
+
+        def start(self):
+            self.target()
+
+    pending, actions = [], []
+    sender = actions.append
+    app = SimpleNamespace(
+        idle_motion=True, motion_session=(sender,), _idle_event=None, _idle_request=None,
+        _stopped=False, _busy=False, device_link=SimpleNamespace(motion_sender=sender),
+        api_base_url="https://api.example", api_key="", api_model="test",
+        add_chat_bubble=lambda *_: None,
+    )
+    clock = SimpleNamespace(schedule_once=lambda callback, *_: pending.append(callback))
+    with patch.object(main, "Clock", clock, create=True), patch.object(main, "Thread", InlineThread), \
+            patch("src.mobile.api_client.chat_with_api", return_value=("¿Estás ahí?", "walk")):
+        main.FelixMobileApp._check_idle_motion(app, 0)
+        app._idle_request = None  # A new interaction cancelled the pending decision.
+        pending.pop()(0)
+        assert actions == []
+
+        main.FelixMobileApp._check_idle_motion(app, 0)
+        pending.pop()(0)
+        assert actions == ["walk"]
+
+
+def test_idle_motion_retries_when_busy_and_cancels_when_disabled():
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    from src.mobile import main
+
+    retry = Mock()
+    schedule = Mock(return_value=retry)
+    app = SimpleNamespace(
+        _stopped=False, idle_motion=True, motion_session=(Mock(),),
+        _busy=True, _idle_event=None, _idle_request=None,
+    )
+    app._check_idle_motion = main.FelixMobileApp._check_idle_motion.__get__(app)
+
+    with patch.object(main, "Clock", SimpleNamespace(schedule_once=schedule), create=True):
+        app._check_idle_motion(0)
+        schedule.assert_called_once_with(app._check_idle_motion, 5)
+        assert app._idle_event is retry
+
+        app.idle_motion = False
+        main.FelixMobileApp.note_caregiver_activity(app)
+        retry.cancel.assert_called_once_with()
+        assert app._idle_event is None
+
+        app._check_idle_motion(5)
+        assert schedule.call_count == 1
