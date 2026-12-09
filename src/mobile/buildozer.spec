@@ -16,7 +16,7 @@ source.exclude_patterns = gatogpt_felix_luciano_colab.py,gatogpt_felix_colab.py,
 
 version = 1.0.0
 
-requirements = python3,kivy,bleak,pyjnius,async_to_sync,async-timeout,websocket-client,certifi
+requirements = python3,kivy,bleak,pyjnius,async_to_sync,async-timeout,websocket-client,certifi,pillow
 
 orientation = portrait
 fullscreen = 0

@@ -39,6 +39,7 @@ class DeviceLink:
         self.scan_thread = None
         self.stop_event = Event()
         self.motion_sender = None
+        self.display_sender = None
 
     def scan(self, on_devices):
         """Escanea BLE y entrega solo anuncios con nombre de Félix/GatoGPT."""
@@ -95,6 +96,7 @@ class DeviceLink:
             self.on_status('Desconectado')
         finally:
             self.motion_sender = None
+            self.display_sender = None
 
     async def _session(self, address, client_factory=None, scanner=None):
         if client_factory is None:
@@ -172,11 +174,29 @@ class DeviceLink:
 
             if type(motion_epoch) is int:
                 self.motion_sender = send_motion
+            next_display = None
+
+            def set_display(raw):
+                nonlocal next_display
+                next_display = raw
+
+            def send_display(kind, payload):
+                if kind not in ('face', 'bitmap') or self.stop_event.is_set():
+                    return
+                try:
+                    loop.call_soon_threadsafe(set_display, encode_message(kind, payload))
+                except (RuntimeError, ProtocolError):
+                    return
+
+            self.display_sender = send_display
             self.on_status('Conectado a Félix')
             while client.is_connected and not self.stop_event.is_set():
                 if motion_queue:
                     action, epoch = motion_queue.pop(0)
                     await write(encode_message('motion', {'action': action, 'epoch': epoch}))
+                elif next_display is not None:
+                    raw, next_display = next_display, None
+                    await write(raw)
                 try:
                     message = pending.pop(0) if pending else await asyncio.wait_for(inbox.get(), 0.2)
                 except asyncio.TimeoutError:
