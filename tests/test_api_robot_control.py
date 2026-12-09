@@ -114,3 +114,31 @@ def test_idle_motion_drops_response_after_caregiver_activity():
         main.FelixMobileApp._check_idle_motion(app, 0)
         pending.pop()(0)
         assert actions == ["walk"]
+
+
+def test_idle_motion_retries_when_busy_and_cancels_when_disabled():
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    from src.mobile import main
+
+    retry = Mock()
+    schedule = Mock(return_value=retry)
+    app = SimpleNamespace(
+        _stopped=False, idle_motion=True, motion_session=(Mock(),),
+        _busy=True, _idle_event=None, _idle_request=None,
+    )
+    app._check_idle_motion = main.FelixMobileApp._check_idle_motion.__get__(app)
+
+    with patch.object(main, "Clock", SimpleNamespace(schedule_once=schedule), create=True):
+        app._check_idle_motion(0)
+        schedule.assert_called_once_with(app._check_idle_motion, 5)
+        assert app._idle_event is retry
+
+        app.idle_motion = False
+        main.FelixMobileApp.note_caregiver_activity(app)
+        retry.cancel.assert_called_once_with()
+        assert app._idle_event is None
+
+        app._check_idle_motion(5)
+        assert schedule.call_count == 1
