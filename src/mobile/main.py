@@ -553,6 +553,7 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
         key = TextInput(hint_text="Clave de Gemini Live (opcional para solo vídeo)",
                         password=True, multiline=False)
         connect = Button(text="Conectar vídeo")
+        oled = Button(text="Mostrar fotograma en OLED", disabled=True, size_hint_y=None, height=dp(40))
         status = Label(text="La clave activa el envío continuo de vídeo a Gemini.",
                        size_hint_y=None, height=dp(36))
         observation = Label(text="", size_hint_y=None, height=dp(56))
@@ -562,13 +563,16 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
             widget.size_hint_y = None
             widget.height = dp(40)
             content.add_widget(widget)
-        for widget in (status, observation, preview):
+        for widget in (status, observation, preview, oled):
             content.add_widget(widget)
         popup = Popup(title="Cámara en vivo", content=content, size_hint=(0.96, 0.9))
         active = refresh = None
+        oled_frame = None
 
         def reset(message):
-            nonlocal active, refresh
+            nonlocal active, refresh, oled_frame
+            oled_frame = None
+            oled.disabled = True
             if active is not None:
                 active.set()
                 active = None
@@ -590,8 +594,22 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
             else:
                 reset("Vídeo pausado. Pulsa Conectar vídeo para retomarlo.")
 
+        def show_on_oled(*_):
+            from src.mobile.oled_image import encode_oled_image
+
+            link = getattr(self, "device_link", None)
+            sender = getattr(link, "display_sender", None)
+            frame = oled_frame() if oled_frame is not None else None
+            if sender is None or frame is None or self.motion_session is not None:
+                status.text = "Conecta la placa y desactiva la marcha para enviar un fotograma."
+                return
+            try:
+                sender("bitmap", {"data": encode_oled_image(BytesIO(frame))})
+            except (ImportError, OSError, ValueError):
+                status.text = "No pude adaptar el fotograma a la OLED."
+
         def start(*_):
-            nonlocal active, refresh
+            nonlocal active, refresh, oled_frame
             if self._stop_camera is not stop_camera or active is not None:
                 return
             url, secret = address.text.strip(), token.text.strip()
@@ -619,12 +637,15 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
                     displayed = sample
                     preview.texture = CoreImage(BytesIO(sample[1]), ext="jpg", nocache=True).texture
                     status.text = "Vídeo en vivo"
+                    oled.disabled = False
 
             def latest_frame():
                 sample = latest
                 if not stopped.is_set() and sample is not None and monotonic() - sample[0] < 2:
                     return sample[1]
                 return None
+
+            oled_frame = latest_frame
 
             def finish(message, _dt):
                 if active is stopped:
@@ -669,6 +690,7 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
         self._stop_camera = stop_camera
         popup.bind(on_dismiss=cleanup)
         connect.bind(on_release=start)
+        oled.bind(on_release=show_on_oled)
         popup.open()
 
     def on_image_cmd(self, instance=None):

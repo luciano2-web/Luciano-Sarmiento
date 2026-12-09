@@ -84,7 +84,7 @@ def camera(monkeypatch):
     app.pause = cls.on_pause.__get__(app)
     app.stop = cls.on_stop.__get__(app)
     app.open_camera()
-    address, token, model, key, connect, status, observation, preview = popups[0].content.children
+    address, token, model, key, connect, status, observation, preview, oled = popups[0].content.children
     address.text = "http://camera.invalid:82/stream"
     token.text = "dummy-token"
     return SimpleNamespace(app=app, popups=popups, workers=workers, intervals=intervals, flush=flush,

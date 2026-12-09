@@ -24,3 +24,5 @@ Usa la [guía de la placa de movimiento](flashing.md). Las patas se mapean a del
 Solo en banco supervisado, habilita `ENABLE_MOTION` en la placa de movimiento, conecta por BLE y pulsa **Marcha IA** una vez. Pide al modelo que camine. Si devuelve la acción `walk`, el firmware ejecuta un ciclo con límite de 900 ms. Puedes desactivar la sesión desde la app o parar con un doble toque. La cámara y la ruta de imagen se prueban por separado antes de probarlas junto con las patas.
 
 La ruta se verifica en software. Quedan pendientes la captura con el módulo físico, el enlace BLE real y la marcha con carga.
+
+Con la placa de control conectada por BLE y la marcha desactivada, pulsa **Mostrar fotograma en OLED** para enviar una imagen monocroma reciente a la pantalla de Félix. El vídeo continuo se mantiene en la app. En escritorio instala también Pillow para este control.
