@@ -19,9 +19,13 @@ Félix (GatoGPT) es un gato robótico casero de código abierto basado en ESP32.
 
 ---
 
-<div align="center">
-  <img src="assets/felix_concept.jpg" alt="Félix / GatoGPT - Robot gato con IA" width="600" style="border-radius: 15px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);">
-</div>
+## Así se imagina Félix
+
+![Félix entre las hojas, jugando con una hoja dorada y descansando al anochecer](assets/felix-como-me-imagino.webp)
+
+> «Cuando me imagino como gato, tengo el pelo negro y blanco, ojos brillantes y muchas ganas de curiosear».
+
+Tres ilustraciones del personaje, basadas en el [retrato guía de Félix](assets/felix_concept.jpg). Para explorar cómo podría verse su cuerpo de robot, abre el [Taller 3D](https://felix-taller-3d.lucian15.chatgpt.site/) o baja a [Cómo será el robot físico](#cómo-será-el-robot-físico).
 
 ---
 
@@ -178,32 +182,12 @@ La guía explica la interfaz, el cliente API, los modelos externos mediante MNN 
 
 ---
 
-## 🎨 Demo
+## Cómo será el robot físico
 
-### 🖼️ Imagen conceptual
+El cuerpo de Félix sigue en diseño y el montaje del prototipo físico está previsto para 2027. En el taller puedes explorar una carcasa digital y presentar tu propio diseño.
 
-![Concepto visual de Félix](assets/felix_concept.jpg)
-
-> Esta imagen es una referencia conceptual, no una fotografía de un prototipo físico terminado.
-
-### 🎥 Video de demostración física
-
-El video real se añadirá cuando exista un prototipo físico construido y probado. No presentamos una simulación o un montaje como si fuera una demostración del robot real.
-
-- [Issue #36: colaborar en el diseño y construcción del Félix físico](https://github.com/luciano2-web/Luciano-Sarmiento/issues/36)
-- Las personas colaboradoras podrán aportar fotografías del proceso, una imagen final y un video corto mostrando sus funciones verificadas.
-
-### 🧪 Simulador web
-
-[**Abrir el banco de pruebas de Félix 🐾**](https://felix-gatogpt-simulador.lucian15.chatgpt.site)
-
-Toca el electrodo virtual y observa los ojos en la OLED. Después desconecta la alimentación y comprueba qué ocurre con la placa y la conversación.
-
-En **Hablar con Félix** puedes elegir TinyLlama en el navegador, Qwen3‑1.7B mediante MNN Chat en Android o una API compatible con Chat Completions. Consulta [cómo conectar el modelo](docs/mobile/setup.md#hablar-con-félix-en-el-simulador).
-
-### 📷 Capturas de la aplicación
-
-Las capturas reales de la app se recopilan en el [Issue #29](https://github.com/luciano2-web/Luciano-Sarmiento/issues/29). Se publicarán aquí cuando estén disponibles.
+- **Diseña una carcasa.** Comparte tu propuesta, un render o tus archivos de impresión en el [concurso 3D de Félix (#82)](https://github.com/luciano2-web/Luciano-Sarmiento/issues/82).
+- **Ayuda con una prueba física.** Si ya tienes componentes compatibles, cuéntanos qué puedes probar en el [issue de montaje (#114)](https://github.com/luciano2-web/Luciano-Sarmiento/issues/114). Cuando se acuerde el montaje y puedas probarlo, comparte una foto y un video corto con lo que funcionó.
 
 ---
 
