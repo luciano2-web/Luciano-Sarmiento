@@ -29,7 +29,13 @@ flowchart LR
 
 <img src="assets/felix-oled.gif" width="384" alt="Ilustración de una pantalla OLED con ojos que parpadean y cambian de expresión.">
 
-La animación ilustra cómo podría verse una expresión en la pantalla OLED. Para interactuar con la versión virtual, abre el [simulador de Félix](https://felix-gatogpt-simulador.lucian15.chatgpt.site/).
+La animación ilustra cómo podría verse una expresión en la pantalla OLED.
+
+### Prueba el sensor virtual en dos minutos
+
+1. Abre el [simulador de Félix](https://felix-gatogpt-simulador.lucian15.chatgpt.site/) y busca **Sensor capacitivo**.
+2. Pulsa **Un toque** y después **Doble toque**. Observa qué cambia en la pantalla OLED virtual.
+3. Si quieres ayudar, comparte el resultado en la [primera misión del proyecto](https://github.com/luciano2-web/Luciano-Sarmiento/issues/61#issuecomment-7298444597). Basta una línea `móvil o PC · un toque: … · doble toque: …`.
 
 ---
 
