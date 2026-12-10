@@ -44,7 +44,7 @@ class LinkTests(unittest.TestCase):
         bridge.inbox = [dict(type='emotion', payload={'name':'angry'}, request_id='wrong'),
                         dict(type='emotion', payload={'name':'angry'}, request_id=request_id)]
         session.poll()
-        self.assertEqual(display.faces, ['happy', 'surprised'])
+        self.assertEqual(display.faces, ['happy', 'angry'])
         self.assertEqual(session.pending, [])
         bridge.inbox = [dict(type='hello', request_id='hello-1')]
         session.poll()
