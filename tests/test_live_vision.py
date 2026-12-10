@@ -53,3 +53,34 @@ def test_live_vision_sends_video_and_receives_caption_on_one_socket():
     assert sent[0]["setup"]["model"] == "models/test-model"
     assert sent[1]["realtimeInput"]["video"]["data"] == "/9h0ZXN0/9k="
     assert captions == ["Se movió la cola."]
+
+
+def test_interruption_clears_only_an_unfinished_caption():
+    stop = Event()
+    captions = []
+    events = iter([
+        {"setupComplete": {}},
+        {"serverContent": {"outputTranscription": {"text": "Completa"}, "turnComplete": True}},
+        {"serverContent": {"interrupted": True}},
+        {"serverContent": {"outputTranscription": {"text": "Incompleta"}}},
+        {"serverContent": {"interrupted": True}},
+        {"serverContent": {"outputTranscription": {"text": "Nueva"}, "turnComplete": True}},
+    ])
+
+    def receive():
+        event = next(events)
+        if event.get("serverContent", {}).get("outputTranscription", {}).get("text") == "Nueva":
+            stop.set()
+        return json.dumps(event)
+
+    socket = SimpleNamespace(send=lambda _: None, recv=receive,
+                             settimeout=lambda _: None, close=lambda **_: None)
+    modules = {
+        "certifi": SimpleNamespace(where=lambda: "ca.pem"),
+        "websocket": SimpleNamespace(WebSocketException=ConnectionError,
+                                     WebSocketTimeoutException=TimeoutError,
+                                     create_connection=lambda *_, **__: socket),
+    }
+    with patch.dict(sys.modules, modules):
+        stream_vision("token", "test-model", lambda: None, stop, captions.append)
+    assert captions == ["Completa", "Incompleta", "", "Nueva"]
