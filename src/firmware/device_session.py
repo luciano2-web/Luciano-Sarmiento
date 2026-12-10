@@ -10,6 +10,20 @@ class DeviceSession:
         self.pending = []
         self.motion_epoch = 0
         self.motion_armed = False
+        self._idle_face = None
+
+    def update_idle_face(self, elapsed_ms):
+        # Offline expression only: never sends motion commands.
+        if elapsed_ms >= 120000:
+            face = 'sleepy'
+        elif elapsed_ms >= 30000:
+            face = 'curious'
+        else:
+            face = None
+        if face != self._idle_face:
+            self._idle_face = face
+            if face is not None:
+                self.display.show_felix_face(face)
 
     def touch(self, gesture):
         if gesture not in ('pet', 'annoyed'):
@@ -74,5 +88,4 @@ class DeviceSession:
                 name = message.get('payload', {}).get('name')
                 if name in ('happy', 'angry'):
                     self.pending.remove(request_id)
-                    # OLED currently has no angry drawing; use surprised explicitly.
-                    self.display.show_felix_face('surprised' if name == 'angry' else name)
+                    self.display.show_felix_face(name)
