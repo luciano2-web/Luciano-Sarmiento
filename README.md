@@ -1,5 +1,8 @@
 # Félix / GatoGPT — robot gato de código abierto con ESP32
 
+![Franja animada en verde y azul](assets/felix-portada.gif)
+
+
 Félix (GatoGPT) es un gato robótico casero de código abierto basado en ESP32. El proyecto incluye firmware en MicroPython, una app para Android con Python y Kivy y un simulador que puedes probar gratis desde el navegador. El montaje y las pruebas del robot físico están previstos para 2027.
 
 **[Probar el simulador de Félix](https://felix-gatogpt-simulador.lucian15.chatgpt.site/)** · **[Colaborar en GitHub](https://github.com/luciano2-web/Luciano-Sarmiento/issues/61)**
@@ -200,14 +203,20 @@ La guía explica la interfaz, el cliente API, los modelos externos mediante MNN 
 
 ## Cómo será el robot físico
 
-El cuerpo de Félix sigue en diseño y el montaje del prototipo físico está previsto para 2027. En el taller puedes explorar una carcasa digital y presentar tu propio diseño.
+![Franja animada en verde y azul](assets/felix-cuerpo.gif)
 
-- **Diseña una carcasa.** Comparte tu propuesta, un render o tus archivos de impresión en el [concurso 3D de Félix (#82)](https://github.com/luciano2-web/Luciano-Sarmiento/issues/82).
-- **Ayuda con una prueba física.** Si ya tienes componentes compatibles, cuéntanos qué puedes probar en el [issue de montaje (#114)](https://github.com/luciano2-web/Luciano-Sarmiento/issues/114). Cuando se acuerde el montaje y puedas probarlo, comparte una foto y un video corto con lo que funcionó.
+El cuerpo de Félix sigue en diseño y el montaje del prototipo está previsto para 2027.
+
+- **[Abrir el Taller Félix 3D](https://felix-taller-3d.lucian15.chatgpt.site/)** para explorar una carcasa digital y guardar tu diseño.
+- **[Participar en el concurso 3D (#82)](https://github.com/luciano2-web/Luciano-Sarmiento/issues/82)** para compartir tu propuesta, un render o archivos de impresión.
+- **[Coordinar el montaje y enviar el video (#114)](https://github.com/luciano2-web/Luciano-Sarmiento/issues/114)** si ya tienes componentes compatibles. Comenta qué tienes y qué puedes probar. Cuando se acuerde el montaje y hagas la prueba, comparte en ese issue una foto y un video corto con lo que funcionó.
 
 ---
 
 ## 🐾 Personalidad de Félix
+
+![Franja animada en verde y azul](assets/felix-personalidad.gif)
+
 
 Félix utiliza una personalidad conversacional inspirada en el comportamiento de un gato, con un estilo amistoso, curioso y juguetón.
 
