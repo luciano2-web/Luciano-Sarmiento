@@ -4,6 +4,32 @@ Félix (GatoGPT) es un gato robótico casero de código abierto basado en ESP32.
 
 **[Probar el simulador de Félix](https://felix-gatogpt-simulador.lucian15.chatgpt.site/)** · **[Colaborar en GitHub](https://github.com/luciano2-web/Luciano-Sarmiento/issues/61)**
 
+## Así se imagina Félix
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/felix-como-me-imagino.webp">
+  <img src="assets/felix-retrato.gif" width="344" alt="Félix curiosea entre las hojas, juega con una hoja dorada y descansa al anochecer.">
+</picture>
+
+> «Cuando me imagino como gato, tengo el pelo negro y blanco, ojos brillantes y muchas ganas de curiosear».
+
+Ilustraciones del personaje basadas en el [retrato guía](assets/felix_concept.jpg). Descubre [cómo será su cuerpo de robot](#cómo-será-el-robot-físico) en el [Taller 3D](https://felix-taller-3d.lucian15.chatgpt.site/).
+
+## Del toque a la expresión
+
+```mermaid
+flowchart LR
+    A["Sensor táctil"] --> B["Firmware ESP32"]
+    B --> C["Evento enviado a la app"]
+    C --> D["Reacción de Félix"]
+```
+
+<img src="assets/felix-oled.gif" width="384" alt="Ilustración de una pantalla OLED con ojos que parpadean y cambian de expresión.">
+
+La animación ilustra cómo podría verse una expresión en la pantalla OLED. Para interactuar con la versión virtual, abre el [simulador de Félix](https://felix-gatogpt-simulador.lucian15.chatgpt.site/).
+
+---
+
 <div align="center">
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-1A237E?style=for-the-badge)](LICENSE)
@@ -16,16 +42,6 @@ Félix (GatoGPT) es un gato robótico casero de código abierto basado en ESP32.
 [![Issues](https://img.shields.io/github/issues/luciano2-web/Luciano-Sarmiento)](https://github.com/luciano2-web/Luciano-Sarmiento/issues)
 
 </div>
-
----
-
-## Así se imagina Félix
-
-![Félix entre las hojas, jugando con una hoja dorada y descansando al anochecer](assets/felix-como-me-imagino.webp)
-
-> «Cuando me imagino como gato, tengo el pelo negro y blanco, ojos brillantes y muchas ganas de curiosear».
-
-Tres ilustraciones del personaje, basadas en el [retrato guía de Félix](assets/felix_concept.jpg). Para explorar cómo podría verse su cuerpo de robot, abre el [Taller 3D](https://felix-taller-3d.lucian15.chatgpt.site/) o baja a [Cómo será el robot físico](#cómo-será-el-robot-físico).
 
 ---
 
