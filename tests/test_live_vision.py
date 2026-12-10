@@ -10,6 +10,35 @@ from src.mobile.live_vision import stream_vision
 from src.mobile.robot_camera import iter_video_frames
 
 
+def test_cancelled_video_reader_does_not_open_camera():
+    stop = Event()
+    stop.set()
+    with patch("src.mobile.robot_camera.build_opener") as opener:
+        assert list(iter_video_frames("http://camera.invalid/stream", "", stop)) == []
+        opener.assert_not_called()
+
+
+def test_video_reader_discards_frame_when_stopped_during_body_read():
+    stop = Event()
+    frame = b"\xff\xd8test\xff\xd9"
+
+    class Response(BytesIO):
+        def read(self, size):
+            data = super().read(size)
+            if size == len(frame):
+                stop.set()
+            return data
+
+    response = Response(b"--felixframe\r\nContent-Type: image/jpeg\r\nContent-Length: %d\r\n\r\n" % len(frame)
+                        + frame + b"\r\n")
+    response.headers = Message()
+    response.headers["Content-Type"] = "multipart/x-mixed-replace; boundary=felixframe"
+    with patch("src.mobile.robot_camera.build_opener") as opener:
+        opener.return_value.open.return_value = response
+        assert list(iter_video_frames("http://camera.invalid/stream", "", stop)) == []
+    assert stop.is_set() and response.closed
+
+
 def test_video_parses_successive_jpeg_frames():
     frames = [b"\xff\xd8first\xff\xd9", b"\xff\xd8second\xff\xd9"]
     response = BytesIO(b"".join(
