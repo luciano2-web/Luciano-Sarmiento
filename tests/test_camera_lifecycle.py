@@ -1,6 +1,6 @@
 """Exercise the app's camera callbacks without Kivy, hardware, or the network."""
 import sys
-from threading import Event
+from threading import Event, Thread
 from types import ModuleType, SimpleNamespace
 from unittest.mock import Mock
 
@@ -78,7 +78,7 @@ def camera(monkeypatch):
     monkeypatch.setattr(robot_camera, "iter_video_frames", frames)
     monkeypatch.setattr(live_vision, "stream_vision", vision)
     cls = main.FelixMobileApp
-    app = SimpleNamespace(video_stop=Event(), _stop_camera=None, _stopped=False,
+    app = SimpleNamespace(video_stop=Event(), _stop_camera=None, _camera_vision=None, _stopped=False,
                           api_key="configured", device_link=Mock(), disarm_motion=Mock())
     app.open_camera = cls.open_robot_camera.__get__(app)
     app.pause = cls.on_pause.__get__(app)
@@ -198,3 +198,65 @@ def test_closing_cancels_refresh_and_prevents_pending_workers_starting(camera, s
     assert len(c.workers) == 2
     c.app.open_camera()
     assert len(c.popups) == (1 if stop_app else 2)
+
+
+@pytest.mark.parametrize("dismiss", [False, True], ids=["pause", "dismiss"])
+def test_ui_returns_before_write_drains_without_reconnecting(camera, dismiss):
+    c = camera
+    c.model.text, c.key.text = "test-model", "test-key"
+    writing, release, ui_returned = Event(), Event(), Event()
+    sessions, sent = [], []
+
+    def send(message):
+        sent.append(message)
+        writing.set()
+        assert release.wait(4)
+
+    def vision(_key, _model, _latest, stopped, caption):
+        sessions.append(stopped)
+        socket = SimpleNamespace(send=send)
+        stopped.send(socket, "video")
+        stopped.send(socket, "prompt")
+        caption("late caption")
+
+    c.vision.side_effect = vision
+    c.connect.release()
+    c.preview.texture = b"old frame"
+    c.observation.text = "old caption"
+
+    def stop_ui():
+        if dismiss:
+            c.popups[0].dismiss()
+        else:
+            c.app.pause()
+        ui_returned.set()
+
+    worker = Thread(target=c.workers[1], daemon=True)
+    ui = Thread(target=stop_ui, daemon=True)
+    worker.start()
+    try:
+        assert writing.wait(2)
+        ui.start()
+        assert ui_returned.wait(1), "UI waited for the retained write"
+        assert worker.is_alive() and sessions[0].is_set()
+        assert c.preview.texture is None and not c.observation.text
+        assert c.connect.disabled and c.status.text == "Pausando vídeo…"
+        c.connect.release()
+        c.app.open_camera()
+        assert len(c.workers) == 2 and len(c.popups) == 1
+    finally:
+        release.set()
+        worker.join(4)
+        if ui.ident is not None:
+            ui.join(4)
+    assert not worker.is_alive() and not ui.is_alive()
+    c.flush()
+    assert sent == ["video"] and not c.observation.text
+    assert len(c.workers) == 2
+    if dismiss:
+        c.app.open_camera()
+        assert len(c.popups) == 2
+    else:
+        assert not c.connect.disabled and c.status.text.startswith("Vídeo pausado.")
+        c.connect.release()
+        assert len(c.workers) == 4
