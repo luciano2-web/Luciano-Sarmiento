@@ -1,8 +1,45 @@
 # Félix / GatoGPT — robot gato de código abierto con ESP32
 
-<div align="center">
+![Franja animada en verde y azul](assets/felix-portada.gif)
 
-Firmware en MicroPython, app Android con Python y Kivy y un simulador web para probar el proyecto desde el navegador.
+
+Félix (GatoGPT) es un gato robótico casero de código abierto basado en ESP32. El proyecto incluye firmware en MicroPython, una app para Android con Python y Kivy y un simulador que puedes probar gratis desde el navegador. El montaje y las pruebas del robot físico están previstos para 2027.
+
+**[Probar el simulador de Félix](https://felix-gatogpt-simulador.lucian15.chatgpt.site/)** · **[Colaborar en GitHub](https://github.com/luciano2-web/Luciano-Sarmiento/issues/61)**
+
+## Así se imagina Félix
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/felix-como-me-imagino.webp">
+  <img src="assets/felix-retrato.gif" width="344" alt="Félix curiosea entre las hojas, juega con una hoja dorada y descansa al anochecer.">
+</picture>
+
+> «Cuando me imagino como gato, tengo el pelo negro y blanco, ojos brillantes y muchas ganas de curiosear».
+
+Ilustraciones del personaje basadas en el [retrato guía](assets/felix_concept.jpg). Descubre [cómo será su cuerpo de robot](#cómo-será-el-robot-físico) en el [Taller 3D](https://felix-taller-3d.lucian15.chatgpt.site/).
+
+## Del toque a la expresión
+
+```mermaid
+flowchart LR
+    A["Sensor táctil"] --> B["Firmware ESP32"]
+    B --> C["Evento enviado a la app"]
+    C --> D["Reacción de Félix"]
+```
+
+<img src="assets/felix-oled.gif" width="384" alt="Ilustración de una pantalla OLED con ojos que parpadean y cambian de expresión.">
+
+La animación ilustra cómo podría verse una expresión en la pantalla OLED.
+
+### Prueba el sensor virtual en dos minutos
+
+1. Abre el [simulador de Félix](https://felix-gatogpt-simulador.lucian15.chatgpt.site/) y busca **Sensor capacitivo**.
+2. Pulsa **Un toque** y después **Doble toque**. Observa qué cambia en la pantalla OLED virtual.
+3. Si quieres ayudar, comparte el resultado en la [primera misión del proyecto](https://github.com/luciano2-web/Luciano-Sarmiento/issues/61#issuecomment-7298444597). Basta una línea `móvil o PC · un toque: … · doble toque: …`.
+
+---
+
+<div align="center">
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-1A237E?style=for-the-badge)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.9%2B-A7D8FF?style=for-the-badge&logo=python)](https://www.python.org/)
@@ -13,12 +50,6 @@ Firmware en MicroPython, app Android con Python y Kivy y un simulador web para p
 [![Forks](https://img.shields.io/github/forks/luciano2-web/Luciano-Sarmiento?style=social)](https://github.com/luciano2-web/Luciano-Sarmiento/network/members)
 [![Issues](https://img.shields.io/github/issues/luciano2-web/Luciano-Sarmiento)](https://github.com/luciano2-web/Luciano-Sarmiento/issues)
 
-</div>
-
----
-
-<div align="center">
-  <img src="assets/felix_concept.jpg" alt="Félix / GatoGPT - Robot gato con IA" width="600" style="border-radius: 15px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);">
 </div>
 
 ---
@@ -176,36 +207,22 @@ La guía explica la interfaz, el cliente API, los modelos externos mediante MNN 
 
 ---
 
-## 🎨 Demo
+## Cómo será el robot físico
 
-### 🖼️ Imagen conceptual
+![Franja animada en verde y azul](assets/felix-cuerpo.gif)
 
-![Concepto visual de Félix](assets/felix_concept.jpg)
+El cuerpo de Félix sigue en diseño y el montaje del prototipo está previsto para 2027.
 
-> Esta imagen es una referencia conceptual, no una fotografía de un prototipo físico terminado.
-
-### 🎥 Video de demostración física
-
-El video real se añadirá cuando exista un prototipo físico construido y probado. No presentamos una simulación o un montaje como si fuera una demostración del robot real.
-
-- [Issue #36: colaborar en el diseño y construcción del Félix físico](https://github.com/luciano2-web/Luciano-Sarmiento/issues/36)
-- Las personas colaboradoras podrán aportar fotografías del proceso, una imagen final y un video corto mostrando sus funciones verificadas.
-
-### 🧪 Simulador web
-
-[**Abrir el banco de pruebas de Félix 🐾**](https://felix-gatogpt-simulador.lucian15.chatgpt.site)
-
-Toca el electrodo virtual y observa los ojos en la OLED. Después desconecta la alimentación y comprueba qué ocurre con la placa y la conversación.
-
-En **Hablar con Félix** puedes elegir TinyLlama en el navegador, Qwen3‑1.7B mediante MNN Chat en Android o una API compatible con Chat Completions. Consulta [cómo conectar el modelo](docs/mobile/setup.md#hablar-con-félix-en-el-simulador).
-
-### 📷 Capturas de la aplicación
-
-Las capturas reales de la app se recopilan en el [Issue #29](https://github.com/luciano2-web/Luciano-Sarmiento/issues/29). Se publicarán aquí cuando estén disponibles.
+- **[Abrir el Taller Félix 3D](https://felix-taller-3d.lucian15.chatgpt.site/)** para explorar una carcasa digital y guardar tu diseño.
+- **[Participar en el concurso 3D (#82)](https://github.com/luciano2-web/Luciano-Sarmiento/issues/82)** para compartir tu propuesta, un render o archivos de impresión.
+- **[Coordinar el montaje y enviar el video (#114)](https://github.com/luciano2-web/Luciano-Sarmiento/issues/114)** si ya tienes componentes compatibles. Comenta qué tienes y qué puedes probar. Cuando se acuerde el montaje y hagas la prueba, comparte en ese issue una foto y un video corto con lo que funcionó.
 
 ---
 
 ## 🐾 Personalidad de Félix
+
+![Franja animada en verde y azul](assets/felix-personalidad.gif)
+
 
 Félix utiliza una personalidad conversacional inspirada en el comportamiento de un gato, con un estilo amistoso, curioso y juguetón.
 
