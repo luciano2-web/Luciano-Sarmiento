@@ -32,6 +32,8 @@ def fetch_snapshot(url, token=""):
 
 def iter_video_frames(url, token, stopped):
     """Yield JPEGs from the ESP32-CAM multipart stream on a background thread."""
+    if stopped.is_set():
+        return
     with build_opener(NoRedirects()).open(_camera_request(url, token), timeout=5) as response:
         boundary = response.headers.get_param("boundary")
         if response.headers.get_content_type() != "multipart/x-mixed-replace" or not boundary:
@@ -50,8 +52,13 @@ def iter_video_frames(url, token, stopped):
             if not 0 < size <= MAX_SNAPSHOT_BYTES or response.readline(4) != b"\r\n":
                 raise ValueError("Encabezado de vídeo inválido.")
             jpeg = response.read(size)
+            if stopped.is_set():
+                return
             if len(jpeg) != size or not jpeg.startswith(b"\xff\xd8") or not jpeg.endswith(b"\xff\xd9"):
                 raise ValueError("El fotograma llegó incompleto.")
-            if response.read(2) != b"\r\n":
+            separator = response.read(2)
+            if stopped.is_set():
+                return
+            if separator != b"\r\n":
                 raise ValueError("Separador de vídeo inválido.")
             yield jpeg
