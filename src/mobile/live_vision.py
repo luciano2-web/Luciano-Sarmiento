@@ -61,8 +61,9 @@ def stream_vision(key, model, latest_frame, stopped, on_caption):
                 if "goAway" in event:
                     raise RuntimeError("La sesión de Gemini Live terminó. Vuelve a conectar.")
                 content = event.get("serverContent", {})
-                if content.get("interrupted"):
+                if content.get("interrupted") and caption:
                     caption = ""
+                    on_caption("")
                 fragment = content.get("outputTranscription", {}).get("text")
                 if fragment:
                     caption += fragment
