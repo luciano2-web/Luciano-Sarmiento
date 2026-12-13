@@ -98,7 +98,7 @@ Esta tabla distingue el código que ya existe de las funciones que todavía no e
 | Simulador web | <strong>Disponible</strong> | Permite explorar una representación de Félix; no equivale a hardware real. |
 | Sensor táctil | <strong>Prototipo de software</strong> | Hay módulo táctil, punto de entrada del firmware y comunicación BLE; falta validar el conjunto físicamente. |
 | Servos y movimiento | <strong>Planeado</strong> | Los modelos, alimentación, conexiones y control todavía deben definirse. |
-| Cámara y visión | <strong>Planeado</strong> | Primero se debe seleccionar una placa y cámara compatibles; no hay captura integrada. |
+| Cámara y visión | <strong>Implementado parcialmente</strong> | La app admite captura de imágenes y video desde una ESP32-CAM por red. El código también permite mostrar un fotograma reciente en la OLED. Falta validar el conjunto en el robot físico. |
 | Comunicación móvil ↔ ESP32 sin nube | <strong>Implementado parcialmente</strong> | La app detecta ESP32 por BLE y valida el servicio NUS y el saludo del protocolo; falta validarlo con la placa real. |
 | API de chat en la app | <strong>Implementado parcialmente</strong> | Configura un endpoint Chat Completions; la clave se mantiene en memoria. Compatibilidad de cada proveedor pendiente de probar. |
 | Prototipo físico | <strong>Planeado para 2027</strong> | La construcción espera a disponer de materiales y revisar el diseño. |
@@ -155,11 +155,11 @@ flowchart TD
 | **Power Bank** | 5V/2A | $10 - $20 | Alimentación |
 | **Servos** | Modelo y alimentación por definir | Por definir | Movimiento de cabeza y cola (servo_head / servo_tail) |
 | **Sensor táctil** | TouchPad capacitivo GPIO 32 (ESP32 clásico) | Incluido en el chip + electrodo | Detectar gestos táctiles (requiere validar placa y montaje) |
-| **Cámara** | Placa ESP32-S3 con PSRAM + cámara compatible (por seleccionar) | Por definir | Capturar imágenes para visión; pendiente de integración |
+| **Cámara** | ESP32-CAM como módulo de red opcional | Por definir | Proporciona imágenes y video a la app. El montaje definitivo y las pruebas físicas están pendientes. |
 
 **Nota sobre el tacto:** el módulo `src/firmware/touch_sensor.py`, incorporado mediante el PR #40, implementa la lógica para traducir un toque corto en `pet`, dos toques rápidos en `annoyed` y una pulsación larga en eventos de inicio/fin de pulsar-para-hablar. Sus pruebas de software no sustituyen una prueba en placa: ya está conectado al flujo del firmware; el audio y la validación física siguen pendientes.
 
-**Nota sobre la cámara:** no está lista para conectar al ESP32-WROOM-32 actual. La placa y el sensor deben seleccionarse antes de escribir el controlador. Consulta el [Issue #39](https://github.com/luciano2-web/Luciano-Sarmiento/issues/39).
+**Nota sobre la cámara:** el software de la app usa una ESP32-CAM por red. La selección de piezas, la alimentación, el montaje y la validación en el robot físico siguen pendientes. Consulta el [Issue #39](https://github.com/luciano2-web/Luciano-Sarmiento/issues/39).
 
 **Nota sobre el presupuesto:** los precios son orientativos y pueden variar según proveedor y país. La suma no es un presupuesto cerrado ni garantiza un costo inferior a USD 50. No incluye servos (modelo, cantidad y alimentación pendientes), cámara, herramientas, envío ni posibles componentes adicionales.
 
@@ -352,7 +352,7 @@ Comenta en el [issue de entrada](https://github.com/luciano2-web/Luciano-Sarmien
 - [Firmware ESP32 (#42)](https://github.com/luciano2-web/Luciano-Sarmiento/issues/42) — punto de entrada y coordinación de periféricos.
 - [App móvil y comunicación local (#37)](https://github.com/luciano2-web/Luciano-Sarmiento/issues/37) y [directorio de proveedores (#38)](https://github.com/luciano2-web/Luciano-Sarmiento/issues/38).
 - [Diseño mecánico y CAD (#36)](https://github.com/luciano2-web/Luciano-Sarmiento/issues/36) — diseño felino; construcción física aplazada hasta 2027.
-- [Sensores y visión (#44)](https://github.com/luciano2-web/Luciano-Sarmiento/issues/44) — tacto y futura cámara.
+- [Sensores y visión (#44)](https://github.com/luciano2-web/Luciano-Sarmiento/issues/44) — tacto e integración de la cámara.
 - [Calidad, pruebas y documentación (#43)](https://github.com/luciano2-web/Luciano-Sarmiento/issues/43).
 - [Ver todas las tareas abiertas](https://github.com/luciano2-web/Luciano-Sarmiento/issues).
 
