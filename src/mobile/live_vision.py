@@ -1,6 +1,7 @@
 """A persistent Gemini Live session for Félix's camera."""
 import base64
 import json
+from threading import Event, Lock
 from time import monotonic
 from urllib.parse import urlencode
 
@@ -8,6 +9,28 @@ LIVE_ENDPOINT = (
     "wss://generativelanguage.googleapis.com/ws/"
     "google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
 )
+
+
+class VisionStop(Event):
+    """Cancel new writes without waiting for a write already admitted."""
+
+    def __init__(self):
+        super().__init__()
+        self.finished = Event()
+        self._admission = Lock()
+
+    def set(self):
+        with self._admission:
+            super().set()
+
+    def send(self, socket, message):
+        with self._admission:
+            if self.is_set():
+                return False
+        # An admitted write can finish during cancellation. The UI also
+        # takes this lock, so the actual I/O must stay outside it.
+        socket.send(message)
+        return True
 
 
 def stream_vision(key, model, latest_frame, stopped, on_caption):
@@ -19,10 +42,12 @@ def stream_vision(key, model, latest_frame, stopped, on_caption):
         raise ValueError("Escribe la clave y el identificador del modelo Gemini Live.")
 
     try:
+        if stopped.is_set():
+            return
         socket = create_connection(LIVE_ENDPOINT + "?" + urlencode({"key": key}), timeout=8,
                                    sslopt={"ca_certs": certifi.where()})
         try:
-            socket.send(json.dumps({"setup": {
+            if not stopped.send(socket, json.dumps({"setup": {
                 "model": "models/" + model,
                 "generationConfig": {"responseModalities": ["AUDIO"]},
                 "outputAudioTranscription": {},
@@ -30,7 +55,8 @@ def stream_vision(key, model, latest_frame, stopped, on_caption):
                     "Eres la visión de Félix. Describe brevemente en español lo que ves "
                     "y qué se movió. Reconoce si no puedes identificarlo."
                 )}]},
-            }}))
+            }})):
+                return
             if "setupComplete" not in json.loads(socket.recv()):
                 raise RuntimeError("Gemini Live no aceptó la sesión. Verifica el modelo.")
             socket.settimeout(0.2)
@@ -41,17 +67,21 @@ def stream_vision(key, model, latest_frame, stopped, on_caption):
                 now = monotonic()
                 frame = latest_frame()
                 if frame is not None and frame is not previous and now >= next_frame:
-                    socket.send(json.dumps({"realtimeInput": {"video": {
+                    if not stopped.send(socket, json.dumps({"realtimeInput": {"video": {
                         "mimeType": "image/jpeg",
                         "data": base64.b64encode(frame).decode("ascii"),
-                    }}}))
+                    }}})):
+                        return
                     previous, next_frame = frame, now + 1
                     if now >= next_prompt:
-                        socket.send(json.dumps({"realtimeInput": {
+                        if not stopped.send(socket, json.dumps({"realtimeInput": {
                             "text": "¿Qué está cambiando en la escena? Responde con una frase corta.",
-                        }}))
+                        }})):
+                            return
                         next_prompt = now + 5
                 try:
+                    if stopped.is_set():
+                        return
                     payload = socket.recv()
                 except WebSocketTimeoutException:
                     continue

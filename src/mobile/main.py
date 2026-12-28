@@ -120,6 +120,7 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
         self._idle_event = None
         self._idle_request = None
         self._stop_camera = None
+        self._camera_vision = None
         self.icon = FELIX_MARK
         self.settings_store = JsonStore(str(Path(self.user_data_dir) / "felix_settings.json"))
         if self.settings_store.exists("ai"):
@@ -539,11 +540,11 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
         self._start_work(message, operation, transform=display_reply)
 
     def open_robot_camera(self, *_):
-        if self._stopped or self._stop_camera is not None:
+        if self._stopped or self._stop_camera is not None or self._camera_vision is not None:
             return
         from kivy.core.image import Image as CoreImage
         from kivy.uix.image import Image
-        from src.mobile.live_vision import stream_vision
+        from src.mobile.live_vision import VisionStop, stream_vision
         from src.mobile.robot_camera import iter_video_frames
 
         content = BoxLayout(orientation="vertical", spacing=dp(8), padding=dp(12))
@@ -568,9 +569,10 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
         popup = Popup(title="Cámara en vivo", content=content, size_hint=(0.96, 0.9))
         active = refresh = None
         oled_frame = None
+        pending_message = ""
 
         def reset(message):
-            nonlocal active, refresh, oled_frame
+            nonlocal active, refresh, oled_frame, pending_message
             oled_frame = None
             oled.disabled = True
             if active is not None:
@@ -581,8 +583,20 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
                 refresh = None
             preview.texture = None
             observation.text = ""
-            status.text = message
-            connect.disabled = False
+            pending_message = message
+            vision = self._camera_vision
+            if vision is not None and vision.finished.is_set():
+                self._camera_vision = vision = None
+            connect.disabled = vision is not None
+            status.text = "Pausando vídeo…" if vision is not None else message
+
+        def vision_finished(stopped, _dt):
+            if self._camera_vision is not stopped:
+                return
+            self._camera_vision = None
+            if self._stop_camera is stop_camera and active is None:
+                status.text = pending_message
+                connect.disabled = False
 
         def cleanup(*_):
             reset("")
@@ -610,7 +624,7 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
 
         def start(*_):
             nonlocal active, refresh, oled_frame
-            if self._stop_camera is not stop_camera or active is not None:
+            if self._stop_camera is not stop_camera or active is not None or self._camera_vision is not None:
                 return
             url, secret = address.text.strip(), token.text.strip()
             live_model, live_key = model.text.strip(), key.text.strip()
@@ -618,7 +632,7 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
                 status.text = "Escribe la URL de vídeo y el modelo si usas una clave."
                 return
             # Workers and callbacks retain their own stop signal across reconnects.
-            stopped = active = Event()
+            stopped = active = VisionStop() if live_key else Event()
             latest = displayed = None
             connect.disabled = True
             status.text = "Conectando al ESP32-CAM…"
@@ -668,9 +682,9 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
                     Clock.schedule_once(partial(finish, message))
 
             def vision_worker():
-                if stopped.is_set():
-                    return
                 try:
+                    if stopped.is_set():
+                        return
                     stream_vision(live_key, live_model, latest_frame,
                                   stopped, lambda caption: Clock.schedule_once(
                                       partial(update, observation, caption)))
@@ -678,13 +692,19 @@ class FelixMobileApp(PersistentChatHistory, App if KIVY_AVAILABLE else object):
                     Clock.schedule_once(partial(update, observation, "Falta instalar websocket-client."))
                 except (ValueError, RuntimeError) as exc:
                     Clock.schedule_once(partial(update, observation, str(exc)))
+                finally:
+                    stopped.finished.set()
+                    Clock.schedule_once(partial(vision_finished, stopped))
 
             refresh = Clock.schedule_interval(redraw, 0.15)
             try:
                 Thread(target=camera_worker, daemon=True).start()
                 if live_key:
+                    self._camera_vision = stopped
                     Thread(target=vision_worker, daemon=True).start()
             except RuntimeError:
+                if self._camera_vision is stopped:
+                    self._camera_vision = None
                 reset("No se pudo iniciar el vídeo. Vuelve a conectar.")
 
         self._stop_camera = stop_camera
