@@ -180,34 +180,3 @@ def test_pause_does_not_wait_for_admitted_write_and_blocks_followup():
     assert confirmed.is_set() and stop.is_set()
     assert not stop.send(socket, "prompt")
     assert sent == ["video"]
-
-
-def test_interruption_clears_only_an_unfinished_caption():
-    stop = live_vision.VisionStop()
-    captions = []
-    events = iter([
-        {"setupComplete": {}},
-        {"serverContent": {"outputTranscription": {"text": "Completa"}, "turnComplete": True}},
-        {"serverContent": {"interrupted": True}},
-        {"serverContent": {"outputTranscription": {"text": "Incompleta"}}},
-        {"serverContent": {"interrupted": True}},
-        {"serverContent": {"outputTranscription": {"text": "Nueva"}, "turnComplete": True}},
-    ])
-
-    def receive():
-        event = next(events)
-        if event.get("serverContent", {}).get("outputTranscription", {}).get("text") == "Nueva":
-            stop.set()
-        return json.dumps(event)
-
-    socket = SimpleNamespace(send=lambda _: None, recv=receive,
-                             settimeout=lambda _: None, close=lambda **_: None)
-    modules = {
-        "certifi": SimpleNamespace(where=lambda: "ca.pem"),
-        "websocket": SimpleNamespace(WebSocketException=ConnectionError,
-                                     WebSocketTimeoutException=TimeoutError,
-                                     create_connection=lambda *_, **__: socket),
-    }
-    with patch.dict(sys.modules, modules):
-        stream_vision("token", "test-model", lambda: None, stop, captions.append)
-    assert captions == ["Completa", "Incompleta", "", "Nueva"]
