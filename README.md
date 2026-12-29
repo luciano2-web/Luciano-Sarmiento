@@ -422,3 +422,28 @@ Consulta la guía de contribución aquí:
 
 </div>
 
+---
+
+## Modelo 3D y conexiones (Felix)
+
+- [Modelo 3D del cuerpo](assets/felix_model.png) — chasis, placa de electrónica, bahía de cámara, paso de USB y 6 soportes de servo (4 patas, cuello y cola), con anclajes removibles.
+- [Esquema de conexiones](assets/felix_connections.png) — ESP32 + ESP32-CAM, OLED I2C, touch de 4 canales, 6 servos y alimentación separada 5 V/GND.
+
+### Componentes (actualizado)
+
+Faltaban microfonía y audio: agregar módulo de micrófono I2S/INMP441 y un módulo de audio/TTS si se quiere voz. En lugar de power bank, usar pack de baterías con salida USB (o UBEC 5 V/3 A) y cable USB para el teléfono.
+
+| Componente | Cantidad | Estado |
+| --- | --- | --- |
+| ESP32 DevKit | 1 | necesario |
+| ESP32-CAM | 1 | necesario si hay cámara |
+| Servo MG996R | 6 | necesario (4 patas + cuello + cola) |
+| OLED SSD1306 0.96" I2C | 1 | necesario |
+| Módulo touch 4 canales | 1 | necesario |
+| Módulo micrófono INMP441 | 1 | **faltante** |
+| Módulo audio/TTS | 1 | **faltante** (opcional) |
+| Batería + UBEC 5 V/3 A o pack con salida USB | 1 | necesario (reemplaza power bank) |
+| Cable USB para teléfono | 1 | necesario |
+| Fuente/cables, jumper, PCB | - | necesario |
+| Chasis impreso, soportes, tornillos | - | necesario |
+| Altavoz, HC-SR04, segunda cámara | - | opcionales |
