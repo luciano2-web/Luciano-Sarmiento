@@ -2,8 +2,38 @@ import ast
 import re
 import sys
 from pathlib import Path
+from unittest.mock import Mock
+
+from src.firmware.device_session import DeviceSession
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_idle_faces_are_local_and_do_not_overwrite_touch_on_reset():
+    bridge, display, motion = Mock(), Mock(), Mock()
+    session = DeviceSession(bridge, display, motion)
+    for elapsed in (29999, 30000, 31000, 119999, 120000, 121000):
+        session.update_idle_face(elapsed)
+    assert [call.args[0] for call in display.show_felix_face.call_args_list] == ['curious', 'sleepy']
+    bridge.send.assert_not_called()
+    motion.command.assert_not_called()
+    session.touch('pet')
+    session.update_idle_face(0)
+    assert display.show_felix_face.call_args.args == ('happy',)
+    session.update_idle_face(30000)
+    assert display.show_felix_face.call_args.args == ('curious',)
+
+
+def test_phone_acknowledgment_uses_the_existing_angry_face():
+    bridge, display, motion = Mock(), Mock(), Mock()
+    session = DeviceSession(bridge, display, motion)
+    session.touch('annoyed')
+    bridge.receive.side_effect = [
+        {'type': 'emotion', 'request_id': '1', 'payload': {'name': 'angry'}}, None,
+    ]
+    session.poll()
+    motion.command.assert_called_once_with('stop')
+    assert display.show_felix_face.call_args.args == ('angry',)
 
 
 def test_flat_flash_guide_covers_firmware_imports():

@@ -26,3 +26,5 @@ jobs:
 
       - name: Run chat engine and live vision tests
         run: python -m pytest tests/test_chat_engine.py tests/test_live_vision.py tests/test_camera_lifecycle.py -v
+      - name: Run firmware bench and display tests
+        run: python -m pytest tests/test_firmware_bench.py tests/test_felix_display.py -v
