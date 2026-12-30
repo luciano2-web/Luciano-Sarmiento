@@ -12,8 +12,6 @@
 [![Forks](https://img.shields.io/github/forks/luciano2-web/Luciano-Sarmiento?style=social)](https://github.com/luciano2-web/Luciano-Sarmiento/network/members)
 [![Issues](https://img.shields.io/github/issues/luciano2-web/Luciano-Sarmiento)](https://github.com/luciano2-web/Luciano-Sarmiento/issues)
 
-</div>
-
 
 Félix (GatoGPT) es un gato robótico casero de código abierto basado en ESP32. El proyecto incluye firmware en MicroPython, una app para Android con Python y Kivy y un simulador que puedes probar gratis desde el navegador. El montaje y las pruebas del robot físico están previstos para 2027.
 
