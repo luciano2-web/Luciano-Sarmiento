@@ -1,6 +1,8 @@
 # Félix / GatoGPT — robot gato de código abierto con ESP32
 
-![Franja animada en verde y azul](assets/felix-portada.gif)
+<p align="center">
+  <img src="assets/felix-portada.gif" alt="Franja animada en verde y azul">
+</p>
 
 
 Félix (GatoGPT) es un gato robótico casero de código abierto basado en ESP32. El proyecto incluye firmware en MicroPython, una app para Android con Python y Kivy y un simulador que puedes probar gratis desde el navegador. El montaje y las pruebas del robot físico están previstos para 2027.
