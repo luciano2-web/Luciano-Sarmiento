@@ -1,6 +1,18 @@
-# Félix / GatoGPT — robot gato de código abierto con ESP32
-
 ![Franja animada en verde y azul](assets/felix-portada.gif)
+---
+
+<div align="center">
+
+[![License](https://img.shields.io/badge/License-Apache%202.0-1A237E?style=for-the-badge)](LICENSE)
+[![Python](https://img.shields.io/badge/Python-3.9%2B-A7D8FF?style=for-the-badge&logo=python)](https://www.python.org/)
+[![Kivy](https://img.shields.io/badge/Kivy-2.2%2B-39FFB6?style=for-the-badge&logo=kivy)](https://kivy.org/)
+[![ESP32](https://img.shields.io/badge/ESP32-WROOM--32-1A237E?style=for-the-badge)](https://www.espressif.com/)
+
+[![Stars](https://img.shields.io/github/stars/luciano2-web/Luciano-Sarmiento?style=social)](https://github.com/luciano2-web/Luciano-Sarmiento/stargazers)
+[![Forks](https://img.shields.io/github/forks/luciano2-web/Luciano-Sarmiento?style=social)](https://github.com/luciano2-web/Luciano-Sarmiento/network/members)
+[![Issues](https://img.shields.io/github/issues/luciano2-web/Luciano-Sarmiento)](https://github.com/luciano2-web/Luciano-Sarmiento/issues)
+
+</div>
 
 
 Félix (GatoGPT) es un gato robótico casero de código abierto basado en ESP32. El proyecto incluye firmware en MicroPython, una app para Android con Python y Kivy y un simulador que puedes probar gratis desde el navegador. El montaje y las pruebas del robot físico están previstos para 2027.
@@ -14,7 +26,7 @@ Félix (GatoGPT) es un gato robótico casero de código abierto basado en ESP32.
   <img src="assets/felix-retrato.gif" width="344" alt="Félix curiosea entre las hojas, juega con una hoja dorada y descansa al anochecer.">
 </picture>
 
-> «Cuando me imagino como gato, tengo el pelo negro y blanco, ojos brillantes y muchas ganas de curiosear».
+> «Cuando me imagino como gato, tengo el pelo negro y blanco, ojos brillantes ».
 
 Ilustraciones del personaje basadas en el [retrato guía](assets/felix_concept.jpg). Descubre [cómo será su cuerpo de robot](#cómo-será-el-robot-físico) en el [Taller 3D](https://felix-taller-3d.lucian15.chatgpt.site/).
 
@@ -37,20 +49,7 @@ La animación ilustra cómo podría verse una expresión en la pantalla OLED.
 2. Pulsa **Un toque** y después **Doble toque**. Observa qué cambia en la pantalla OLED virtual.
 3. Si quieres ayudar, comparte el resultado en la [primera misión del proyecto](https://github.com/luciano2-web/Luciano-Sarmiento/issues/61#issuecomment-7298444597). Basta una línea `móvil o PC · un toque: … · doble toque: …`.
 
----
 
-<div align="center">
-
-[![License](https://img.shields.io/badge/License-Apache%202.0-1A237E?style=for-the-badge)](LICENSE)
-[![Python](https://img.shields.io/badge/Python-3.9%2B-A7D8FF?style=for-the-badge&logo=python)](https://www.python.org/)
-[![Kivy](https://img.shields.io/badge/Kivy-2.2%2B-39FFB6?style=for-the-badge&logo=kivy)](https://kivy.org/)
-[![ESP32](https://img.shields.io/badge/ESP32-WROOM--32-1A237E?style=for-the-badge)](https://www.espressif.com/)
-
-[![Stars](https://img.shields.io/github/stars/luciano2-web/Luciano-Sarmiento?style=social)](https://github.com/luciano2-web/Luciano-Sarmiento/stargazers)
-[![Forks](https://img.shields.io/github/forks/luciano2-web/Luciano-Sarmiento?style=social)](https://github.com/luciano2-web/Luciano-Sarmiento/network/members)
-[![Issues](https://img.shields.io/github/issues/luciano2-web/Luciano-Sarmiento)](https://github.com/luciano2-web/Luciano-Sarmiento/issues)
-
-</div>
 
 ---
 
@@ -66,11 +65,8 @@ Conoce a Félix / GatoGPT, el gato robot de código abierto con ESP32. En el can
 
 ## ✨ Visión general
 
-Félix / GatoGPT es un proyecto open-source en desarrollo que explora la integración de inteligencia artificial, software móvil y hardware basado en ESP32 en un robot con forma de gato. El objetivo es construir un prototipo físico capaz de interactuar mediante conversación y respuestas programadas.
+Félix / GatoGPT es un proyecto open-source en desarrollo que explora la integración de inteligencia artificial y hardware basado en ESP32 en un robot con forma de gato. El objetivo es construir un prototipo físico capaz de interactuar mediante conversación y respuestas programadas.
 
-Este proyecto busca explorar una idea simple pero fascinante:
-
-La personalidad de Félix es una capa de comportamiento diseñada mediante software. Las expresiones y reacciones del proyecto son respuestas programadas; no implican conciencia, emociones ni experiencias subjetivas.
 
 ---
 
@@ -238,7 +234,6 @@ Félix utiliza una personalidad conversacional inspirada en el comportamiento de
 | **Frases felinas** | “miau”, “prrr”, “mrrr” (máximo 2 por respuesta) |
 
 ### ❌ Lo que Félix no hace
-- ❌ No oculta que es un sistema de IA cuando se le pregunta
 - ❌ No usa términos humanos como “manos” o “dedos”
 - ❌ No genera contenido peligroso o ilegal
 - ❌ No comparte información personal
