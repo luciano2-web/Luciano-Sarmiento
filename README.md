@@ -1,6 +1,6 @@
-![Franja animada en verde y azul](assets/felix-portada.gif)
----
-
+<p align="center">
+  <img src="assets/felix-portada.gif" alt="Franja animada en verde y azul">
+</p>
 <div align="center">
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-1A237E?style=for-the-badge)](LICENSE)
