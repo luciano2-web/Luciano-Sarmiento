@@ -252,10 +252,17 @@ Félix utiliza una personalidad conversacional inspirada en el comportamiento de
 Consulta [CONTRIBUTOR_LEVELS.md](CONTRIBUTOR_LEVELS.md) para conocer el sistema de reconocimiento simbólico de contribuciones. Los niveles no conceden permisos técnicos ni sustituyen los permisos configurados en GitHub.
 
 <!-- BADGES-START -->
-| Usuario | Contribuciones | Nivel |
+| Nivel | Nombre | Regla |
 |---|---|---|
-| 🐱 **luciano2-web (Kitten)** | Owner — creador del proyecto | 🐱 Kitten |
-<!-- BADGES-END -->
+| 1 | 👾 Pixel | 1 PR integrado |
+| 2 | 🐝 Flyer | 3 PR integrados |
+| 3 | 🐧 Penguin | 5 PR integrados |
+| 4 | 🦝 Raccoon | Asignación manual del mantenedor |
+| 5 | 🦊 Fox | Asignación manual del mantenedor |
+| 6 | 🐺 Wolfy | Asignación manual del mantenedor |
+| 7 | 🦉 Buhny | Asignación manual confirmada por Luciano |
+| Especial | 🐱 Kitten | Exclusivo y permanente para `luciano2-web` |
+| Reservado | 🐦‍🔥 Fénix | **Nadie lo tiene. Solo Luciano puede autorizar su concesión expresamente.** |
 
  > Esta tabla identifica el reconocimiento actual del proyecto; cualquier actualización debe reflejar contribuciones verificadas.
 
