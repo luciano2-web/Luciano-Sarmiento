@@ -33,7 +33,19 @@ Mantener las instrucciones de instalación verificadas y corregir enlaces que no
 
 Compartir el proyecto en comunidades que permitan mostrar proyectos open source, respetando sus reglas. Cada publicación debe explicar qué hace Félix, qué funciona hoy, qué ayuda se necesita y cómo empezar. Evitar spam, mensajes masivos no solicitados y cifras de éxito no verificadas.
 
-## 5. Próximas acciones
+## 5. Pruebas colaborativas con componentes
+
+Invitar a la comunidad a probar componentes compatibles que ya tenga; no pedir que compren, envíen ni presten piezas. Antes de conectar o montar algo, confirmar el modelo del componente y que el diseño y las conexiones estén revisados.
+
+Quien quiera colaborar puede compartir en el [issue de pruebas físicas #114](https://github.com/luciano2-web/Luciano-Sarmiento/issues/114):
+
+- Modelo de la placa y de los componentes probados.
+- Pasos realizados y resultado: qué funcionó, qué falló y qué quedó sin probar.
+- Foto o video breve, si desea compartirlo. Indicar si fue una prueba real en hardware o una simulación.
+
+La participación no garantiza que una prueba se publique. Antes de subir fotos o videos al canal de YouTube, pedir permiso explícito a quien los creó y acordar qué material se publicará. No publicar nombres, rostros, ubicaciones, números de serie ni otros datos personales sin consentimiento. Atribuir la prueba a su autor y describir sus límites; no presentar una prueba parcial como validación completa del robot.
+
+## 6. Próximas acciones
 
 1. Revisar las instrucciones del README y comprobar enlaces, comandos y funciones descritas.
 2. Revisar los issues abiertos y cerrar duplicados o tareas que ya no sean pertinentes.
@@ -41,7 +53,7 @@ Compartir el proyecto en comunidades que permitan mostrar proyectos open source,
 4. Publicar una demostración reproducible o capturas reales, identificando lo que sea experimental.
 5. Revisar periódicamente qué tareas reciben interés y mejorar las instrucciones según las preguntas que hagan los colaboradores.
 
-## 6. Cómo medir el progreso
+## 7. Cómo medir el progreso
 
 Revisar mensualmente:
 - Personas distintas que han abierto una contribución.
