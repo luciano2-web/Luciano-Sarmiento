@@ -41,8 +41,9 @@ git checkout -b tipo/descripcion-corta
 
 - Antes de proponer conexiones o alimentación, confirma los modelos exactos de los componentes.
 - Distingue entre simulación, documentación y pruebas con hardware real.
-- No se deben comprar materiales ni fabricar el prototipo físico de Félix hasta que el equipo confirme que están disponibles y que el diseño fue revisado.
+- No hace falta comprar, enviar ni prestar componentes para colaborar. Puedes probar piezas compatibles que ya tengas, pero confirma primero que el modelo, el diseño y las conexiones sean adecuados.
 - La construcción física está prevista para 2027; el diseño CAD y la documentación sí pueden avanzar antes.
+- Comparte los pasos y resultados en el [issue de pruebas físicas #114](https://github.com/luciano2-web/Luciano-Sarmiento/issues/114), indicando qué funcionó y qué quedó pendiente. Antes de publicar tus fotos o videos en el canal de YouTube, se te pedirá permiso explícito y se acordará el material; evita incluir datos personales.
 
 ## 6. Comunicación y reconocimiento
 

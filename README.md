@@ -5,7 +5,7 @@
 
 Félix (GatoGPT) es un gato robótico casero de código abierto basado en ESP32. El proyecto incluye firmware en MicroPython, una app para Android con Python y Kivy y un simulador que puedes probar gratis desde el navegador. El montaje y las pruebas del robot físico están previstos para 2027.
 
-**[Probar el simulador de Félix](https://felix-gatogpt-simulador.lucian15.chatgpt.site/)** · **[Colaborar en GitHub](https://github.com/luciano2-web/Luciano-Sarmiento/issues/61)**
+**[Probar el simulador de Félix](https://felix-gatogpt-simulador.lucian15.chatgpt.site/)** · **[Colaborar en GitHub](https://github.com/luciano2-web/Luciano-Sarmiento/issues/61)** · **[Probar componentes que ya tienes (#114)](https://github.com/luciano2-web/Luciano-Sarmiento/issues/114)**
 
 ## Así se imagina Félix
 
@@ -215,7 +215,7 @@ El cuerpo de Félix sigue en diseño y el montaje del prototipo está previsto p
 
 - **[Abrir el Taller Félix 3D](https://felix-taller-3d.lucian15.chatgpt.site/)** para explorar una carcasa digital y guardar tu diseño.
 - **[Participar en el concurso 3D (#82)](https://github.com/luciano2-web/Luciano-Sarmiento/issues/82)** para compartir tu propuesta, un render o archivos de impresión.
-- **[Coordinar el montaje y enviar el video (#114)](https://github.com/luciano2-web/Luciano-Sarmiento/issues/114)** si ya tienes componentes compatibles. Comenta qué tienes y qué puedes probar. Cuando se acuerde el montaje y hagas la prueba, comparte en ese issue una foto y un video corto con lo que funcionó.
+- **[Únete a las pruebas con componentes (#114)](https://github.com/luciano2-web/Luciano-Sarmiento/issues/114)** si tienes piezas compatibles: comenta qué tienes y qué podrías probar. No hace falta comprar ni enviar componentes. Después de acordar el montaje, comparte los pasos y resultados; puedes adjuntar una foto o un video corto. Si te interesa que el video aparezca en el canal de YouTube, indícalo: no se publicará sin tu permiso explícito.
 
 ---
 
